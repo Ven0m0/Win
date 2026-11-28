@@ -131,6 +131,26 @@ Describe 'system-update.ps1' {
     }
 
     Context 'Windows Update step' {
+        It 'Declares a WindowsUpdateOnly switch' {
+            $param = $Ast.ParamBlock.Parameters | Where-Object { $_.Name.VariablePath.UserPath -eq 'WindowsUpdateOnly' }
+            $param | Should -Not -BeNullOrEmpty
+            $param.StaticType | Should -Be ([switch])
+        }
+
+        It 'Invoke-Update skips every step except WindowsUpdate when -WindowsUpdateOnly' {
+            $WindowsUpdateOnly = $true
+            $ran = @{ Other = $false; WindowsUpdate = $false }
+
+            Invoke-Update -Name 'Other' -Action { $ran.Other = $true }
+            Invoke-Update -Name 'WindowsUpdate' -Action { $ran.WindowsUpdate = $true }
+
+            $ran.Other | Should -BeFalse
+            $ran.WindowsUpdate | Should -BeTrue
+            $updateResults.Skipped.Count | Should -Be 1
+            $updateResults.Skipped[0].Name | Should -Be 'Other'
+            $updateResults.Skipped[0].Reason | Should -Be 'windows-update-only'
+        }
+
         It 'Wraps the whole WindowsUpdate step in `if (-not $SkipWindowsUpdate)`' {
             $call = Get-InvokeUpdateCall -Name 'WindowsUpdate'
             $call | Should -Not -BeNullOrEmpty

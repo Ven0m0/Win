@@ -86,25 +86,26 @@ Describe "Start-AdditionalMaintenance" {
 
             Start-AdditionalMaintenance -DryRun
 
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'SystemRestorePoint' -and $DryRun } -Times 1
+            # Restore point is opt-in (-RestorePoint), so the default run must not create one.
+            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'SystemRestorePoint' } -Times 0
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'SFC_ScanNow' } -Times 0
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'DISM_RestoreHealth' } -Times 0
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'DISM_MountpointCleanup' -and $DryRun } `
                 -Times 1
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'Cleanmgr' -and $DryRun } -Times 1
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'StoreCacheClear' -and $DryRun } -Times 1
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'BITSClear' -and $DryRun -eq $true } -Times 1
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'FontCache' -and $DryRun -eq $true } -Times 1
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'IconCache' -and $DryRun -eq $true } -Times 1
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'DNSCache' -and $DryRun -eq $true } -Times 1
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'TempFiles' -and $DryRun -eq $true } -Times 1
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'DevToolCaches' -and $DryRun } -Times 1
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'JunkFiles' -and $DryRun } -Times 1
+            # Steps removed from Extra must stay removed.
+            foreach ($removed in 'StoreCacheClear', 'BITSClear', 'FontCache', 'IconCache', 'DNSCache',
+                'PowerEnergyReport', 'EventLogs') {
+                Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq $removed } -Times 0 -Exactly
+            }
         }
     }
 
-    Context "NoRestorePoint flag" {
-        It "Should skip restore point creation" {
+    Context "RestorePoint flag" {
+        It "Should create a restore point when requested" {
             Mock Initialize-ConsoleUI {}
             Mock Get-Date { return [datetime]"2023-01-01T12:00:00" }
             Mock Write-Header {}
@@ -120,9 +121,9 @@ Describe "Start-AdditionalMaintenance" {
             Mock -CommandName Out-File -MockWith { }
             Mock Join-Path { return "dummy_path" }
 
-            Start-AdditionalMaintenance -NoRestorePoint
+            Start-AdditionalMaintenance -DryRun -RestorePoint
 
-            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'SystemRestorePoint' } -Times 0
+            Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'SystemRestorePoint' } -Times 1
             Should -Invoke Invoke-Operation -ParameterFilter { $Name -eq 'DISM_MountpointCleanup' } -Times 1
         }
     }
@@ -143,36 +144,14 @@ Describe "-WhatIf handling" {
         Mock Get-Log { 'log' }
         Mock Out-File {}
         Mock Invoke-Operation {}
-        Mock wevtutil.exe { $global:LASTEXITCODE = 0 }
         Mock DISM.exe { $global:LASTEXITCODE = 0 }
 
-        Start-AdditionalMaintenance -DryRun:$DryRun -NoRestorePoint
+        Start-AdditionalMaintenance -DryRun:$DryRun
 
         Should -Invoke Invoke-Operation -Times 0 -ParameterFilter { -not $DryRun }
-        Should -Invoke Invoke-Operation -Times 1 -ParameterFilter { $Name -eq 'EventLogs' -and $DryRun }
+        Should -Invoke Invoke-Operation -Times 1 -ParameterFilter { $Name -eq 'TempFiles' -and $DryRun }
         Should -Invoke Out-File -Times 0 -Exactly
-        Should -Invoke wevtutil.exe -Times 0 -Exactly
         Should -Invoke DISM.exe -Times 0 -Exactly
-    }
-}
-
-Describe "Extra EventLogs step" {
-    It "Fails the step when wevtutil exits non-zero" {
-        Mock Initialize-ConsoleUI {}
-        Mock Write-Header {}
-        Mock Write-Info {}
-        Mock Write-Warn {}
-        Mock Clear-Log {}
-        Mock Show-Summary {}
-        Mock Get-Log { 'log' }
-        Mock Out-File {}
-        $script:eventLogAction = $null
-        Mock Invoke-Operation { if ($Name -eq 'EventLogs') { $script:eventLogAction = $Action } }
-        Mock wevtutil.exe { $global:LASTEXITCODE = 5 }
-
-        Start-AdditionalMaintenance -DryRun -NoRestorePoint
-
-        { & $script:eventLogAction } | Should -Throw '*wevtutil could not clear*'
     }
 }
 

@@ -20,6 +20,7 @@
     .\system-update.ps1 -AutoElevate
     .\system-update.ps1 -Schedule -ScheduleTime "03:00"
     .\system-update.ps1 -SkipCleanup -SkipWindowsUpdate
+    .\system-update.ps1 -WindowsUpdateOnly
     .\system-update.ps1 -SkipNode -SkipRust -SkipGo
     .\system-update.ps1 -DeepClean
     .\system-update.ps1 -UpdateOllamaModels
@@ -32,6 +33,7 @@
 param(
     [Parameter(ParameterSetName = 'Normal')]
     [switch]$SkipWindowsUpdate,
+    [switch]$WindowsUpdateOnly,         # Run only the Windows Update step
     [switch]$SkipReboot,
     [switch]$SkipDestructive,
     [switch]$FastMode,                  # Skip slower managers
@@ -68,6 +70,10 @@ param(
     [ValidateRange(1, 10)]
     [int]$ParallelThrottle = 4          # Max parallel tasks for independent steps
 )
+
+if ($WindowsUpdateOnly -and $SkipWindowsUpdate) {
+    throw '-WindowsUpdateOnly and -SkipWindowsUpdate are mutually exclusive.'
+}
 
 # --- Global State & Initialization ---------------------------------------------
 try {
@@ -653,6 +659,7 @@ function Invoke-Update {
     if (-not $Title) { $Title = $Name }
 
     # Determine skip reasons
+    if ($WindowsUpdateOnly -and $Name -ne 'WindowsUpdate') { $updateResults.Skipped.Add([pscustomobject]@{ Name = $Name; Reason = 'windows-update-only' }); return }
     if ($Disabled) { $updateResults.Skipped.Add([pscustomobject]@{ Name = $Name; Reason = 'flag' }); return }
     if ($RequiresCommand -and -not (Test-Command $RequiresCommand)) { $updateResults.Skipped.Add([pscustomobject]@{ Name = $Name; Reason = 'not installed' }); return }
     if ($RequiresAnyCommand -and -not ($RequiresAnyCommand | Where-Object { Test-Command $_ } | Select-Object -First 1)) { $updateResults.Skipped.Add([pscustomobject]@{ Name = $Name; Reason = 'not installed' }); return }
@@ -1480,7 +1487,7 @@ Invoke-Update -Name 'pwsh-resources' -Title 'PowerShell Modules / Resources' -Di
 
 
 # --- Cleanup -------------------------------------------------------------------
-if ($SkipCleanup) {
+if ($SkipCleanup -or $WindowsUpdateOnly) {
     $updateResults.Skipped.Add([pscustomobject]@{ Name = 'cleanup'; Reason = 'flag' })
 }
 elseif ($script:IsSimulation) {

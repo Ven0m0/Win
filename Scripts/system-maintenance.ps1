@@ -6,18 +6,19 @@
   and safe component maintenance.
 .DESCRIPTION
   Consolidates four maintenance tools behind a single -Action switch:
-    Defrag  - optimize/retrim volumes (defrag.exe) and clean MSI Afterburner skins/docs (default)
+    Defrag  - optimize/retrim volumes (defrag.exe) and clean MSI Afterburner skins/docs
     Disk    - interactive WinForms disk-cleanup GUI (cleanmgr categories + cache/log purge)
     Shader  - clear Steam/GPU shader, log, and crash caches
     Extra   - DISM mountpoint cleanup, cleanmgr (all handlers except Downloads, File History
-              versions, Windows.old, ESD files), cache rebuilds, BITS/DNS/temp/recycle-bin/event-log cleanup,
-              Windows Update download cache purge, optional restore point
+              versions, Windows.old, ESD files), Windows Update download cache purge, temp files,
+              developer tool caches, junk files, recycle bin, optional restore point (-RestorePoint)
     DriverCleanup - remove orphaned/unused driver packages from the driver store
     Installer - move orphaned .msi/.msp files out of C:\Windows\Installer (InstallerClean-style;
               files registered with Windows Installer are never touched)
-    All     - run Defrag, Shader, then Extra (Disk is interactive and must be selected explicitly)
+    All     - run Extra, Installer, DriverCleanup, MSI Afterburner cleanup, then Defrag (default).
+              Shader and Disk are never part of All; select them explicitly.
 .PARAMETER Action
-  Which maintenance task to run. Defaults to Defrag.
+  Which maintenance task to run. Defaults to All.
 .PARAMETER Volume
   Target volume for Defrag (default: C:). Ignored when -AllVolumes is set.
 .PARAMETER AllVolumes
@@ -28,8 +29,8 @@
   Skip the MSI Afterburner cleanup step of the Defrag action.
 .PARAMETER MsiDir
   Override MSI Afterburner install path (default: C:\Program Files (x86)\MSI Afterburner).
-.PARAMETER NoRestorePoint
-  For the Extra action, skip creating a system restore point.
+.PARAMETER RestorePoint
+  For the Extra action (and All), create a system restore point first. Off by default.
 .PARAMETER IncludeSteamDownloads
   For the Shader action, also delete steamapps\downloading, which holds partial game downloads.
   Off by default because removing it forces those downloads to restart.
@@ -52,7 +53,9 @@
 .EXAMPLE
   .\system-maintenance.ps1 -Action Shader -Verbose
 .EXAMPLE
-  .\system-maintenance.ps1 -Action Extra -NoRestorePoint -DryRun
+  .\system-maintenance.ps1 -Action Extra -DryRun
+.EXAMPLE
+  .\system-maintenance.ps1
 .EXAMPLE
   .\system-maintenance.ps1 -Action Disk
 #>
@@ -62,13 +65,13 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
   [ValidateSet('Defrag', 'Disk', 'Shader', 'Extra', 'DriverCleanup', 'Installer', 'All')]
-  [string]$Action = 'Defrag',
+  [string]$Action = 'All',
   [string]$Volume = 'C:',
   [switch]$AllVolumes,
   [switch]$NoDefrag,
   [switch]$NoMsi,
   [string]$MsiDir = "${env:ProgramFiles(x86)}\MSI Afterburner",
-  [switch]$NoRestorePoint,
+  [switch]$RestorePoint,
   [switch]$IncludeSteamDownloads,
   [string]$CargoProjectRoot = (Join-Path -Path $HOME -ChildPath 'project'),
   [int]$CargoSweepDays = 30,
@@ -264,7 +267,7 @@ function Start-AdditionalMaintenance {
   [CmdletBinding()]
   param(
     [switch]$DryRun,
-    [switch]$NoRestorePoint
+    [switch]$RestorePoint
   )
 
   Initialize-ConsoleUI -Title "Additional Safe Windows Maintenance"
@@ -274,15 +277,15 @@ function Start-AdditionalMaintenance {
 
   Write-Header "Additional Safe Windows Maintenance"
 
-  # 1. Create System Restore Point (optional but recommended)
-  if ($NoRestorePoint) {
-    Write-Info "Skipping restore point creation"
-    $Results['SystemRestorePoint'] = 'SKIPPED'
-  } else {
+  # System restore point (opt-in)
+  if ($RestorePoint) {
     Invoke-Operation -Name 'SystemRestorePoint' -Results $Results -DryRun:$DryRun `
       -Result 'CREATED' -Action {
         New-RestorePoint -Description "Pre-Maintenance-$(Get-Date -Format 'yyyyMMdd')"
       }
+  } else {
+    Write-Info "Skipping restore point (pass -RestorePoint to create one)"
+    $Results['SystemRestorePoint'] = 'SKIPPED'
   }
 
   # DISM RestoreHealth, component cleanup and sfc live in fix-system.ps1.
@@ -308,43 +311,7 @@ function Start-AdditionalMaintenance {
     }
   }
 
-  # 3. Clear Windows Store Cache
-  Invoke-Operation -Name 'StoreCacheClear' -Results $Results -DryRun:$DryRun -Result 'CLEARED' `
-    -Action {} -Command 'wsreset.exe' -ArgumentList '-i'
-
-  # 4. Clear BITS Queue
-  Invoke-Operation -Name 'BITSClear' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
-    Import-Module -Name BitsTransfer -ErrorAction SilentlyContinue
-    Get-BitsTransfer -AllUsers -ErrorAction SilentlyContinue | Remove-BitsTransfer -ErrorAction SilentlyContinue
-  }
-
-  # 5. Rebuild Font Cache
-  Invoke-Operation -Name 'FontCache' -Results $Results -DryRun:$DryRun -Result 'REBUILT' -Action {
-    Invoke-ServiceOperation -Name 'FontCache' -Action {
-      $fontCachePath = "$env:SystemRoot\ServiceProfiles\LocalService\AppData\Local\FontCache"
-      if (Test-Path -Path $fontCachePath) {
-        Clear-PathSafe -Path "$fontCachePath\*"
-      }
-    }
-  }
-
-  # 6. Clear Icon + Thumbnail Cache (explorer is stopped so the thumbcache_*.db files are unlocked)
-  Invoke-Operation -Name 'IconCache' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
-    Stop-Process -Name 'explorer' -Force -ErrorAction SilentlyContinue
-    $iconCachePath = "$env:LOCALAPPDATA\IconCache.db"
-    if (Test-Path -Path $iconCachePath) {
-      Clear-PathSafe -Path $iconCachePath
-    }
-    Clear-PathSafe -Path "$env:LOCALAPPDATA\Microsoft\Windows\Explorer\thumbcache_*.db"
-    Start-Process -FilePath 'explorer.exe'
-  }
-
-  # 8. Clear DNS Client Cache
-  Invoke-Operation -Name 'DNSCache' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
-    Clear-DnsClientCache -ErrorAction Stop
-  }
-
-  # 9. Clear Temp Files
+  # Clear Temp Files
   Invoke-Operation -Name 'TempFiles' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
     # $env:TEMP is normally "$env:LOCALAPPDATA\Temp"; Sort-Object -Unique (case-insensitive) avoids a second pass.
     $tempPaths = @(
@@ -455,23 +422,6 @@ function Start-AdditionalMaintenance {
   # 10. Empty Recycle Bin
   Invoke-Operation -Name 'RecycleBin' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
     Clear-RecycleBin -Force -ErrorAction SilentlyContinue
-  }
-
-  # 11. Remove powercfg energy report
-  Invoke-Operation -Name 'PowerEnergyReport' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
-    Clear-PathSafe -Path "$env:SystemRoot\System32\energy-report.html"
-  }
-
-  # 12. Clear Application/System event logs
-  Invoke-Operation -Name 'EventLogs' -Results $Results -DryRun:$DryRun -Result 'CLEARED' -Action {
-    $failedLogs = [System.Collections.Generic.List[string]]::new()
-    foreach ($log in @('Application', 'System')) {
-      $null = & wevtutil.exe cl $log
-      if ($LASTEXITCODE -ne 0) { $failedLogs.Add($log) }
-    }
-    if ($failedLogs.Count -gt 0) {
-      throw "wevtutil could not clear: $($failedLogs -join ', ')"
-    }
   }
 
   # Display summary
@@ -935,7 +885,7 @@ if ($MyInvocation.InvocationName -ne '.') {
         Invoke-ShaderCacheCleanup
       }
       'Extra' {
-        Start-AdditionalMaintenance -DryRun:$DryRun -NoRestorePoint:$NoRestorePoint
+        Start-AdditionalMaintenance -DryRun:$DryRun -RestorePoint:$RestorePoint
       }
       'DriverCleanup' {
         Start-DriverCleanup
@@ -944,14 +894,16 @@ if ($MyInvocation.InvocationName -ne '.') {
         Invoke-InstallerCleanup -BackupPath $InstallerBackupPath
       }
       'All' {
-        if (-not $NoDefrag) {
-          Invoke-Defrag -TargetVolume $Volume -All:$AllVolumes
-        }
+        # Cleanups first, defrag last so retrim/optimize runs on the freed space.
+        Start-AdditionalMaintenance -DryRun:$DryRun -RestorePoint:$RestorePoint
+        Invoke-InstallerCleanup -BackupPath $InstallerBackupPath
+        Start-DriverCleanup
         if (-not $NoMsi -and (Test-Path -LiteralPath $MsiDir -PathType Container)) {
           Invoke-MsiCleanup -Root $MsiDir
         }
-        Invoke-ShaderCacheCleanup
-        Start-AdditionalMaintenance -DryRun:$DryRun -NoRestorePoint:$NoRestorePoint
+        if (-not $NoDefrag) {
+          Invoke-Defrag -TargetVolume $Volume -All:$AllVolumes
+        }
       }
     }
 
