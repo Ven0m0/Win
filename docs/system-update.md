@@ -10,6 +10,7 @@ prints a summary of what changed. Version 2.0.0. Declares `#Requires -RunAsAdmin
 .\Scripts\system-update.ps1
 .\Scripts\system-update.ps1 -DryRun
 .\Scripts\system-update.ps1 -SkipCleanup -SkipWindowsUpdate
+.\Scripts\system-update.ps1 -WindowsUpdateOnly
 .\Scripts\system-update.ps1 -SkipNode -SkipRust -SkipGo
 .\Scripts\system-update.ps1 -DeepClean -WhatChanged
 .\Scripts\system-update.ps1 -Schedule -ScheduleTime "03:00"
@@ -20,6 +21,7 @@ prints a summary of what changed. Version 2.0.0. Declares `#Requires -RunAsAdmin
 | Parameter | Default | Notes |
 | --- | --- | --- |
 | `-DryRun` | off | Prints "Would run" per step; also implied by `-WhatIf`. Nothing runs, state is not saved |
+| `-WindowsUpdateOnly` | off | Runs only the Windows Update step; skips package managers, dev tools and cleanup; cannot combine with `-SkipWindowsUpdate` |
 | `-SkipWindowsUpdate`, `-SkipReboot` | off | `-SkipReboot` only suppresses the pending-reboot warning after Windows Update |
 | `-SkipWSL`, `-SkipWSLDistros`, `-SkipDefender`, `-SkipStoreApps` | off | Skip that step |
 | `-SkipNode` | off | npm, pnpm, Bun, Deno, Volta, fnm |

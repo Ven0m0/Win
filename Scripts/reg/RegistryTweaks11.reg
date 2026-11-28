@@ -296,7 +296,7 @@ Windows Registry Editor Version 5.00
 "NtfsDisableCompression"=dword:00000001
 "NtfsDisableEncryption"=dword:00000001
 "LongPathsEnabled"=dword:00000001
-"DisableDeleteNotification"=dword:00000001
+"DisableDeleteNotification"=dword:00000000
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\Psched]
 "NonBestEffortLimit"=dword:00000000

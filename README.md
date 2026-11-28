@@ -278,7 +278,7 @@ Scripts live in `Scripts/` (added to `PATH` by `Setup-Dotfiles.ps1`) and can be 
 
 - **`system-settings-manager.ps1`** — Apply system performance optimizations
 - **`system-update.ps1`** — Windows Update handler
-- **`system-maintenance.ps1`** — Maintenance hub: `-Action Defrag|Disk|Shader|Extra|All` (defrag/MSI, disk cleanup GUI, shader cache, DISM/cache rebuilds)
+- **`system-maintenance.ps1`** — Maintenance hub: `-Action Defrag|Disk|Shader|Extra|All` (defrag/MSI, disk cleanup GUI, shader cache, DISM mountpoint/cache cleanup)
 - **`fix-system.ps1`** — Repair hub: `-Action System|WindowsUpdate|All` (DISM/SFC/CHKDSK/network/WMI + Windows Update reset)
 
 ### Gaming Utilities
