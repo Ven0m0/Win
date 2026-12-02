@@ -1,52 +1,65 @@
 Windows Registry Editor Version 5.00
 
-; Process priority, GPU preference, QoS and policy tweaks.
-;
-; The 24-byte MitigationOptions / MitigationAuditOptions / EAFModules blob that used to sit in every
-; IFEO block is gone: the encoding is undocumented, it silently rewrites CFG/ACG/child-process
-; mitigation policy, and the repository's own Fortnite block had to delete it because it crashed the
-; game with 0xc0000005 at boot. Windows exploit protection now stays at its defaults.
-;
-; PerfOptions CpuPriorityClass values: 1 = IDLE, 4 = NORMAL, 5 = BELOW_NORMAL, 6 = ABOVE_NORMAL.
-;
-; UseLargePages only takes effect when the launching account holds SeLockMemoryPrivilege
-; ("Lock pages in memory", secpol.msc > User Rights Assignment). Without it Windows ignores
-; the value and the process starts normally, so this is harmless but inactive by default.
-; IFEO entries match by image name, so javaw.exe covers every Java launcher, including
-; build tools and IDEs, not just the game.
-
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\cod24-cod.exe]
 "UseLargePages"=dword:00000001
-
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\cod24-cod.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\javaw.exe]
 "UseLargePages"=dword:00000001
-
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\javaw.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Minecraft.Windows.exe]
 "UseLargePages"=dword:00000001
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Minecraft.Windows.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\hollow_knight.exe]
 "UseLargePages"=dword:00000001
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\hollow_knight.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Hollow Knight Silksong.exe]
 "UseLargePages"=dword:00000001
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Hollow Knight Silksong.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\KSP_x64.exe]
 "UseLargePages"=dword:00000001
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\KSP_x64.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
@@ -57,16 +70,21 @@ Windows Registry Editor Version 5.00
 "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Call of Duty HQ\\cod24\\cod24-cod.exe"="GpuPreference=2;SwapEffectUpgradeEnable=1;VRROptimizeEnable=0;"
 "C:\\Program Files\\Epic Games\\Fortnite\\FortniteGame\\Binaries\\Win64\\FortniteClient-Win64-Shipping.exe"="GpuPreference=2;VRROptimizeEnable=0;AutoHDREnable=0;SwapEffectUpgradeEnable=1;"
 "Microsoft.MinecraftUWP_8wekyb3d8bbwe!Game"="GpuPreference=2;SwapEffectUpgradeEnable=1;VRROptimizeEnable=0;"
+"C:\\Users\\Ven0m0\\scoop\\apps\\graalvm-oracle-jdk-ea\\current\\bin\\javaw.exe"="GpuPreference=2;SwapEffectUpgradeEnable=1;VRROptimizeEnable=0;"
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\PioneerGame.exe]
 "UseLargePages"=dword:00000001
+"MitigationOptions"=hex:22,22,22,22,22,22,22,02,20,02,22,22,20,22,00,20,00,00,\
+  00,00,00,00,00,00
+"MitigationAuditOptions"=hex:00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,00,\
+  00,00,00,00,00,00,00,00
+"EAFModules"=""
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\PioneerGame.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\FortniteClient-Win64-Shipping.exe]
-; Cleanup only: earlier revisions of this file wrote the mitigation blob here and it crashed the game
-; (0xc0000005) at boot, so the deletions stay to strip stale values from machines that applied it.
+; No MitigationOptions/UseLargePages here: overriding exploit protection crashes Fortnite (0xc0000005) at boot.
 "MitigationOptions"=-
 "MitigationAuditOptions"=-
 "EAFModules"=-
@@ -81,8 +99,7 @@ Windows Registry Editor Version 5.00
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ffmpeg.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
-; === Below normal (5): Steam/NVIDIA background helpers ===
-; 5 = BELOW_NORMAL_PRIORITY_CLASS. 6 = ABOVE_NORMAL, 4 = NORMAL, 1 = IDLE.
+; === Normal priority (Steam/NVIDIA background helpers) ===
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\steam.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000005
 
@@ -98,10 +115,9 @@ Windows Registry Editor Version 5.00
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\NVDisplay.Container.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000005
 
-; === Idle (1): SteelSeries suite. steamwebhelper is below normal instead:
-; at IDLE it can starve the Steam UI and download throughput.
+; === Low priority (Steam web helper / SteelSeries suite) ===
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\steamwebhelper.exe\PerfOptions]
-"CpuPriorityClass"=dword:00000005
+"CpuPriorityClass"=dword:00000001
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\SteelSeriesSonar.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000001
@@ -196,20 +212,14 @@ Windows Registry Editor Version 5.00
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows\CloudContent]
 "DisableWindowsConsumerFeatures"=dword:00000001
 
-; DisablePeriodicScanning is not a value Defender reads; the honoured switches are
-; DisableCatchupFullScan / DisableCatchupQuickScan. Removed rather than faked.
+[HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender]
+"DisablePeriodicScanning"=dword:00000001
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Scan]
 "DisableArchiveScanning"=dword:00000001
 "DisableEmailScanning"=dword:00000001
 
 ; === Windows Defender process exclusions (build tools + games) ===
-; The policy path below only takes effect on a device managed by MDM/Intune.
-; On a normal machine the honoured location is
-; HKLM\SOFTWARE\Microsoft\Windows Defender\Exclusions\Processes, which is what
-; Get-MpPreference reports. Prefer:
-;   Add-MpPreference -ExclusionProcess <name>
-; Tamper Protection blocks direct writes to the honoured key.
 [HKEY_LOCAL_MACHINE\SOFTWARE\Policies\Microsoft\Windows Defender\Exclusions\Processes]
 "node.exe"=dword:00000000
 "clang.exe"=dword:00000000

@@ -15,7 +15,7 @@ Windows Registry Editor Version 5.00
 "CommandFlags"=dword:00000020
 
 [HKEY_CURRENT_USER\SOFTWARE\Classes\SystemFileAssociations\.ps1\shell\Edit-Run-with\shell\003flyout\Command]
-@="\"pwsh.exe\" \"-Command\" \"if((Get-ExecutionPolicy ) -ne 'AllSigned') { Set-ExecutionPolicy -Scope Process Bypass }; & \"%1\"\""
+@="\"pwsh.exe\" \"-Command\" \"if((Get-ExecutionPolicy ) -ne 'AllSigned') { Set-ExecutionPolicy -Scope Process Bypass }; & '%1'\""
 
 [HKEY_CURRENT_USER\SOFTWARE\Classes\SystemFileAssociations\.ps1\shell\Edit-Run-with\shell\004flyout]
 "MUIVerb"="Run with PowerShell 7 as administrator"
@@ -23,4 +23,4 @@ Windows Registry Editor Version 5.00
 "Icon"="pwsh.exe"
 
 [HKEY_CURRENT_USER\SOFTWARE\Classes\SystemFileAssociations\.ps1\shell\Edit-Run-with\shell\004flyout\Command]
-@="\"pwsh.exe\" \"-Command\" \"& {Start-Process pwsh.exe -ArgumentList '-ExecutionPolicy RemoteSigned -File \\\"%1\\\"' -Verb RunAs}\""
+@="\"pwsh.exe\" \"-Command\" \"\"& {Start-Process pwsh.exe -ArgumentList '-ExecutionPolicy RemoteSigned -File \\\"%1\\\"' -Verb RunAs}\""
