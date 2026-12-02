@@ -1397,3 +1397,14 @@
 0.0.0.0 xblgdvrassets3010.blob.core.windows.net
 0.0.0.0 zmetrics.msn.com
 0.0.0.0 ztd.dds.microsoft.com
+
+# Apex domains recovered from wildcard/regex rules that a hosts file cannot express.
+# Added 2026-12-02 from lists/games.txt and lists/native.txt.
+0.0.0.0 getpocket.com
+0.0.0.0 openthread.thread.home.arpa
+0.0.0.0 relay.mozilla.org
+0.0.0.0 rewards.brave.com
+0.0.0.0 telemetry.mozilla.org
+0.0.0.0 telemetry-nvidia.com
+0.0.0.0 telemetry.nvidia.com
+0.0.0.0 telemetrynvidia.com
