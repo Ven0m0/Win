@@ -3,11 +3,13 @@
 .SYNOPSIS
     Applies all tracked NVIDIA Inspector profiles and enables legacy sharpening.
 .DESCRIPTION
-    Imports every .nip profile under the tracked profiles\ folder via NvidiaProfileInspector
-    and toggles the legacy sharpening registry key. Elevates automatically if not already admin.
+    Imports every .nip profile under the tracked profiles\ folder via NvidiaProfileInspector.
+    Elevates automatically if not already admin.
+    The EnableGR535 (NIS/sharpen) registry override is NOT touched here; it is owned by the
+    toggles\enable-nis-new.reg and toggles\disable-nis-new.reg pair so there is one source of truth.
 .PARAMETER Mode
-    Apply (default): imports every .nip profile and enables legacy sharpen.
-    Restore: resets Base Profile to Inspector defaults and disables legacy sharpen.
+    Apply (default): imports every .nip profile.
+    Restore: imports an empty Base Profile and removes this machine's EnableGR535 override.
 .PARAMETER Unattended
     Skip the .nip profile import (it opens an Inspector GUI window that blocks until
     closed by hand); still applies the registry-only legacy sharpen toggle.
@@ -74,7 +76,7 @@ if (-not $inspectorExe) {
   Write-Warning '  [SKIP] NVIDIA settings - nvpi-r.exe not found. Install NVPI Revamped (winget install xHybred.NVPIRevamped) and re-run.'
   return
 }
-$profilesDir = Join-Path $PSScriptRoot '..\nvidia\profiles'
+$profilesDir = Join-Path $PSScriptRoot 'profiles'
 $drsPath = 'C:\ProgramData\NVIDIA Corporation\Drs'
 
 if (Test-Path $drsPath) {
@@ -98,12 +100,9 @@ switch ($Mode) {
         }
       }
     }
-    if ($PSCmdlet.ShouldProcess('Legacy sharpen registry key', 'Enable')) {
-      $null = & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\FTS' /v 'EnableGR535' /t REG_DWORD /d '0' /f 2>&1
-      $null = & reg.exe add 'HKLM\SYSTEM\ControlSet001\Services\nvlddmkm\Parameters\FTS' /v 'EnableGR535' /t REG_DWORD /d '0' /f 2>&1
-      $null = & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\FTS' /v 'EnableGR535' /t REG_DWORD /d '0' /f 2>&1
-      Write-Host '  [OK] NVIDIA Inspector settings applied' -ForegroundColor Green
-    }
+    Write-Host '  [OK] NVIDIA Inspector settings applied' -ForegroundColor Green
+    Write-Host ("  [i] NIS/sharpen (EnableGR535) is owned by toggles\enable-nis-new.reg and " +
+      'toggles\disable-nis-new.reg; this script no longer writes it.') -ForegroundColor DarkGray
   }
   'Restore' {
     $defaultNip = Join-Path $env:TEMP 'Inspector_Default.nip'
@@ -117,13 +116,25 @@ switch ($Mode) {
   </Profile>
 </ArrayOfProfile>
 '@
-    if ($PSCmdlet.ShouldProcess('NVIDIA Base Profile', 'Reset to Inspector defaults and disable legacy sharpen')) {
+    if ($PSCmdlet.ShouldProcess('NVIDIA Base Profile', 'Clear tracked profile settings')) {
       Set-Content -Path $defaultNip -Value $defaultXml -Encoding Unicode -Force
       Start-Process -FilePath $inspectorExe -ArgumentList "`"$defaultNip`"" -Wait
-      $null = & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\FTS' /v 'EnableGR535' /t REG_DWORD /d '1' /f 2>&1
-      $null = & reg.exe add 'HKLM\SYSTEM\ControlSet001\Services\nvlddmkm\Parameters\FTS' /v 'EnableGR535' /t REG_DWORD /d '1' /f 2>&1
-      $null = & reg.exe add 'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\FTS' /v 'EnableGR535' /t REG_DWORD /d '1' /f 2>&1
-      Write-Host '  [OK] NVIDIA Inspector settings restored to defaults' -ForegroundColor Green
+      Write-Host '  [OK] Empty Base Profile imported' -ForegroundColor Green
+      Write-Warning ('  [i] NVPI only writes the settings listed in the imported profile, so per-game ' +
+        'values are not reset. Open Inspector and delete the game profiles to fully revert.')
+    }
+    # Restore means "remove the override", not "write the opposite value".
+    foreach ($ftsKey in @(
+        'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\FTS',
+        'HKLM\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\FTS')) {
+      if ($PSCmdlet.ShouldProcess("$ftsKey\EnableGR535", 'Remove override')) {
+        $null = & reg.exe delete $ftsKey /v 'EnableGR535' /f 2>&1
+        if ($LASTEXITCODE -eq 0) {
+          Write-Host "  [OK] Removed EnableGR535 from $ftsKey" -ForegroundColor Green
+        } else {
+          Write-Host "  [i] EnableGR535 already absent from $ftsKey" -ForegroundColor DarkGray
+        }
+      }
     }
   }
 }

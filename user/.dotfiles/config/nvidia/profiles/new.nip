@@ -301,12 +301,6 @@
         <ValueType>Dword</ValueType>
       </ProfileSetting>
       <ProfileSetting>
-        <SettingNameInfo>Preferred OpenGL GPU</SettingNameInfo>
-        <SettingID>550564838</SettingID>
-        <SettingValue>id,2.0:1E8110DE,00000100,GF - (352,4,161,8192) @ (0)</SettingValue>
-        <ValueType>String</ValueType>
-      </ProfileSetting>
-      <ProfileSetting>
         <SettingNameInfo>Triple buffering</SettingNameInfo>
         <SettingID>553505273</SettingID>
         <SettingValue>0</SettingValue>
@@ -716,12 +710,6 @@
         <ValueType>Dword</ValueType>
       </ProfileSetting>
       <ProfileSetting>
-        <SettingNameInfo>Preferred OpenGL GPU</SettingNameInfo>
-        <SettingID>550564838</SettingID>
-        <SettingValue>id,2.0:1E8110DE,00000100,GF - (352,4,161,8192) @ (0)</SettingValue>
-        <ValueType>String</ValueType>
-      </ProfileSetting>
-      <ProfileSetting>
         <SettingNameInfo>Vulkan/OpenGL present method</SettingNameInfo>
         <SettingID>550932728</SettingID>
         <SettingValue>0</SettingValue>
@@ -1017,12 +1005,6 @@
         <SettingID>549528094</SettingID>
         <SettingValue>1</SettingValue>
         <ValueType>Dword</ValueType>
-      </ProfileSetting>
-      <ProfileSetting>
-        <SettingNameInfo>Preferred OpenGL GPU</SettingNameInfo>
-        <SettingID>550564838</SettingID>
-        <SettingValue>id,2.0:1E8110DE,00000100,GF - (352,4,161,8192) @ (0)</SettingValue>
-        <ValueType>String</ValueType>
       </ProfileSetting>
       <ProfileSetting>
         <SettingNameInfo>Triple buffering</SettingNameInfo>
@@ -1370,12 +1352,6 @@
         <ValueType>Dword</ValueType>
       </ProfileSetting>
       <ProfileSetting>
-        <SettingNameInfo>Preferred OpenGL GPU</SettingNameInfo>
-        <SettingID>550564838</SettingID>
-        <SettingValue>id,2.0:1E8110DE,00000100,GF - (352,4,161,8192) @ (0)</SettingValue>
-        <ValueType>String</ValueType>
-      </ProfileSetting>
-      <ProfileSetting>
         <SettingNameInfo>Triple buffering</SettingNameInfo>
         <SettingID>553505273</SettingID>
         <SettingValue>0</SettingValue>
@@ -1388,14 +1364,6 @@
         <ValueType>Dword</ValueType>
       </ProfileSetting>
     </Settings>
-    <ExecutableFindFiles />
-  </Profile>
-  <Profile>
-    <ProfileName>javaw.exe</ProfileName>
-    <Executeables>
-      <string>javaw.exe</string>
-    </Executeables>
-    <Settings />
     <ExecutableFindFiles />
   </Profile>
   <Profile>

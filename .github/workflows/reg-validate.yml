@@ -49,54 +49,42 @@ jobs:
       - name: Validate registry files
         shell: pwsh
         run: |
-          Set-StrictMode -Version Latest
-          $ErrorActionPreference = 'Continue'
-
           $files = @('${{ steps.changed.outputs.files }}'.Split(',') | Where-Object { $_ -and $_.Trim() })
-          $issues = @()
-          $warnings = @()
-
-          foreach ($file in $files) {
-            if (-not (Test-Path $file)) { continue }
-
-            $rawBytes = [System.IO.File]::ReadAllBytes($file)
-            if ($rawBytes.Length -ge 2 -and $rawBytes[0] -eq 0xFF -and $rawBytes[1] -eq 0xFE) {
-              $content = [System.Text.Encoding]::Unicode.GetString($rawBytes, 2, $rawBytes.Length - 2)
-            } else {
-              $content = [System.Text.Encoding]::UTF8.GetString($rawBytes)
-            }
-            $lines = $content -replace "`r" -split "`n"
-
-            # ========================================
-            # Check: Required header (critical for valid .reg file)
-            # ========================================
-            if ($lines.Count -gt 0 -and $lines[0] -notmatch '^Windows Registry Editor Version 5\.00$') {
-              $issues += "[$file]:1: Missing or invalid header. Expected 'Windows Registry Editor Version 5.00'"
-            }
-
-            # Note: Duplicate keys, deletion keys (-KEY), and other patterns
-            # are intentionally allowed as they are valid .reg file constructs
-          }
-
-          # ========================================
-          # Output results
-          # ========================================
-          if ($warnings.Count -gt 0) {
-            Write-Host "## Warnings (informational)" -ForegroundColor Yellow
-            $warnings | ForEach-Object { Write-Host $_ -ForegroundColor Yellow }
-            Write-Host ""
-          }
-
-          if ($issues.Count -gt 0) {
-            Write-Host "## Validation Issues Found" -ForegroundColor Red
-            $issues | ForEach-Object { Write-Host $_ -ForegroundColor Red }
-            Write-Host ""
-            Write-Host "Total issues: $($issues.Count)"
-            exit 1
-          } else {
-            Write-Host "## All .reg files have valid headers" -ForegroundColor Green
+          $existing = @($files | Where-Object { Test-Path -LiteralPath $_ })
+          if ($existing.Count -eq 0) {
+            Write-Host 'No .reg files to validate.'
             exit 0
           }
+
+          $root = (Get-Location).Path
+          $findings = @($existing | & ./Scripts/Test-RegistryFile.ps1 -CrossFile)
+          $errors = @($findings | Where-Object { $_.Severity -eq 'Error' })
+          $warnings = @($findings | Where-Object { $_.Severity -eq 'Warning' })
+
+          # Annotations need repo-relative paths, the validator reports absolute ones
+          foreach ($finding in $findings) {
+            $fullPath = [System.IO.Path]::GetFullPath($finding.File)
+            if ($fullPath.StartsWith($root, [System.StringComparison]::OrdinalIgnoreCase)) {
+              $relativePath = $fullPath.Substring($root.Length).TrimStart('\', '/')
+            } else {
+              $relativePath = $finding.File
+            }
+            $relativePath = $relativePath -replace '\\', '/'
+            $annotation = "${relativePath}:$($finding.Line): $($finding.Rule): $($finding.Message)"
+            if ($finding.Severity -eq 'Error') {
+              Write-Host "::error file=$relativePath,line=$($finding.Line)::$($finding.Rule): $($finding.Message)"
+            } else {
+              Write-Host "::warning file=$relativePath,line=$($finding.Line)::$($finding.Rule): $($finding.Message)"
+            }
+            Write-Host $annotation
+          }
+
+          Write-Host "Validated $($existing.Count) file(s): $($errors.Count) error(s), $($warnings.Count) warning(s)."
+          if ($errors.Count -gt 0) {
+            Write-Host 'Fix the errors above. Warnings are advisory and only fail the run with -Strict.'
+            exit 1
+          }
+          exit 0
 
       - name: Check registry value safety
         shell: pwsh
@@ -121,7 +109,14 @@ jobs:
           $safetyNotes = @()
           foreach ($file in $files) {
             if (-not (Test-Path $file)) { continue }
-            $content = Get-Content -Path $file -Raw
+            # Read the bytes and honour the BOM: Get-Content -Raw mis-decodes UTF-16LE files,
+            # which silently disabled every pattern below for those files.
+            $rawBytes = [System.IO.File]::ReadAllBytes($file)
+            if ($rawBytes.Length -ge 2 -and $rawBytes[0] -eq 0xFF -and $rawBytes[1] -eq 0xFE) {
+              $content = [System.Text.Encoding]::Unicode.GetString($rawBytes, 2, $rawBytes.Length - 2)
+            } else {
+              $content = [System.Text.Encoding]::UTF8.GetString($rawBytes)
+            }
 
             foreach ($check in $suspiciousPatterns) {
               if ($content -match $check.Pattern) {
