@@ -5,7 +5,7 @@ Steam:
 
 Steam games:
 ```text
--dx12 -high -novid -nocrashdialog -noforcemaccel -noforcemspd -useforcedmparms -nomousegrab -nod3d9ex -threads 16 -fullscreen -nomansky -NOTEXTURESTREAMING -noipx -nojoy
+-dx12 -high -novid -nocrashdialog -noforcemaccel -noforcemspd -useforcedmparms -nomousegrab -nod3d9ex -threads 16 -fullscreen -nomansky -NOTEXTURESTREAMING -noipx -nojoy -xgeshadercompile -nothreadtimeout -NoVerifyGC
 ```
 
 Arc-Raiders:
