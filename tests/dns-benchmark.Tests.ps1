@@ -87,12 +87,14 @@ Describe 'Invoke-DnsBenchmark' {
     It 'appends -AddServer to the defaults' {
         Mock Send-DnsQuery { 1.0 }
         $r = @(Invoke-DnsBenchmark -Domain 'a.com' -Rounds 1 -AddServer '9.9.9.9')
-        $r.Count | Should -Be 13
+        $r.Count | Should -Be 21
         $r.Server | Should -Contain '9.9.9.9'
     }
 
-    It 'ships 12 default servers' {
-        $script:DefaultServers.Count | Should -Be 12
+    It 'ships 20 default servers across 5 providers' {
+        $script:DefaultServers.Count | Should -Be 20
+        @($script:DefaultServers.Provider | Sort-Object -Unique) |
+            Should -Be @('AdGuard DNS', 'Cloudflare', 'Cloudflare Malware', 'NextDNS', 'OpenDNS')
     }
 }
 

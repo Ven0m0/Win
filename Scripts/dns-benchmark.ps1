@@ -2,7 +2,7 @@
 
 <#
 .SYNOPSIS
-  Benchmarks DNS resolvers (Cloudflare, Cloudflare Malware, AdGuard DNS) over IPv4 and IPv6.
+  Benchmarks DNS resolvers (Cloudflare, Cloudflare Malware, AdGuard, OpenDNS, NextDNS) over IPv4 and IPv6.
 .DESCRIPTION
   Sends raw UDP DNS A queries (no Resolve-DnsName overhead) and times each reply. Servers are
   interleaved: in every round each domain (shuffled) is queried against every live server (shuffled),
@@ -59,6 +59,14 @@ $script:DefaultServers = @(
   @{ Provider = 'AdGuard DNS'; Address = '94.140.15.15' }
   @{ Provider = 'AdGuard DNS'; Address = '2a10:50c0::ad1:ff' }
   @{ Provider = 'AdGuard DNS'; Address = '2a10:50c0::ad2:ff' }
+  @{ Provider = 'OpenDNS'; Address = '208.67.222.222' }
+  @{ Provider = 'OpenDNS'; Address = '208.67.220.220' }
+  @{ Provider = 'OpenDNS'; Address = '2620:119:35::35' }
+  @{ Provider = 'OpenDNS'; Address = '2620:119:53::53' }
+  @{ Provider = 'NextDNS'; Address = '45.90.28.0' }
+  @{ Provider = 'NextDNS'; Address = '45.90.30.0' }
+  @{ Provider = 'NextDNS'; Address = '2a07:a8c0::' }
+  @{ Provider = 'NextDNS'; Address = '2a07:a8c1::' }
 )
 
 
@@ -125,7 +133,8 @@ function Get-LatencyStats {
   param([double[]]$Time)
 
   if (-not $Time) { return $null }
-  $s = $Time | Sort-Object
+  # @() keeps .Count and indexing working when there is a single sample (strict mode safe).
+  $s = @($Time | Sort-Object)
   $mid = [int][math]::Floor($s.Count / 2)
   $median = if ($s.Count % 2) { $s[$mid] } else { ($s[$mid - 1] + $s[$mid]) / 2 }
   $avg = ($s | Measure-Object -Average).Average
@@ -149,6 +158,12 @@ function Get-ProviderSummary {
   $Result | Group-Object -Property Provider | ForEach-Object {
     $pooled = @($_.Group | ForEach-Object { $_.Samples })
     $stats = Get-LatencyStats -Time $pooled
+    # A provider whose servers are all unreachable has no samples; keep the row with null metrics.
+    if (-not $stats) {
+      $stats = [pscustomobject]@{
+        MinMs = $null; MedianMs = $null; P90Ms = $null; AvgMs = $null; MaxMs = $null; JitterMs = $null
+      }
+    }
     [pscustomobject][ordered]@{
       Provider = $_.Name
       MinMs = $stats.MinMs
@@ -224,7 +239,14 @@ function Invoke-DnsBenchmark {
 
   $results = foreach ($t in $targets) {
     $stats = Get-LatencyStats -Time $t.Samples
-    if (-not $stats) { Write-Warn "$($t.Address) unreachable (no IPv6 route?)" }
+    $reachable = $null -ne $stats
+    if (-not $reachable) {
+      Write-Warn "$($t.Address) unreachable (no IPv6 route?)"
+      # Null metrics keep property access strict-mode safe below.
+      $stats = [pscustomobject]@{
+        MinMs = $null; MedianMs = $null; P90Ms = $null; AvgMs = $null; MaxMs = $null; JitterMs = $null
+      }
+    }
     [pscustomobject][ordered]@{
       Provider = $t.Provider
       Server = $t.Address
@@ -236,7 +258,7 @@ function Invoke-DnsBenchmark {
       MaxMs = $stats.MaxMs
       JitterMs = $stats.JitterMs
       FailPct = $(if ($t.Live) { [math]::Round(100 * $t.Fail / [math]::Max($t.Total, 1), 1) } else { 100 })
-      Status = $(if ($stats) { 'ok' } else { 'unreachable' })
+      Status = $(if ($reachable) { 'ok' } else { 'unreachable' })
       Samples = $t.Samples.ToArray()
     }
   }

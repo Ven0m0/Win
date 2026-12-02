@@ -1,7 +1,7 @@
 # dns-benchmark.ps1
 
-Benchmarks DNS resolvers: Cloudflare, Cloudflare Malware-blocking and AdGuard DNS, each over IPv4
-and IPv6 (12 servers). Read-only, no admin needed.
+Benchmarks DNS resolvers: Cloudflare, Cloudflare Malware-blocking, AdGuard DNS, OpenDNS and NextDNS,
+each over IPv4 and IPv6 (20 servers). Read-only, no admin needed.
 
 ## Usage
 
