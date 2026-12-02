@@ -58,10 +58,6 @@ Windows Registry Editor Version 5.00
 "EnableSparseTexture"=dword:00000001
 "EnableSegmentPreservation"=dword:00000001
 "EnableAllocationMigration"=dword:00000001
-
-; === Security/Telemetry Reduction ===
-"RmValidateClientData"=dword:00000000
-"RMUcodeEncryption"=dword:00000000
 "RMEnableEventTracer"=dword:00000000
 "EnableNVLinkL2Tracking"=dword:00000000
 "RmLockTimeCollect"=dword:00000000
@@ -86,16 +82,6 @@ Windows Registry Editor Version 5.00
 "RmIgnoreHulkErrors"=dword:00000001
 "RmDisableFanDiag"=dword:00000001
 "RMG5xL2VidmemPromote"=dword:00000001
-
-; === P-State Lock (Force Maximum Performance) ===
-"DisableDynamicPstate"=dword:00000001
-"PerfLevelSrc"=dword:00002222
-"PowerMizerEnable"=dword:00000001
-"PowerMizerLevel"=dword:00000001
-"PowerMizerLevelAC"=dword:00000001
-
-; === HDCP Disable (improves latency, breaks DRM content) ===
-"RMHdcpKeyglobZero"=dword:00000001
 
 ; === GPU Firmware ===
 "EnableGpuFirmware"=dword:00000001
@@ -129,11 +115,6 @@ Windows Registry Editor Version 5.00
 ; === Texture & Segment ===
 "EnableSparseTexture"=dword:00000001
 "EnableSegmentPreservation"=dword:00000001
-
-; === System Compatibility ===
-"DmaRemappingCompatible"=dword:00000000
-"EnableIommuIsolationOnWDDM216"=dword:00000000
-
 ; === Logging (Disable for performance) ===
 "LogWarningEntries"=dword:00000000
 "LogPagingEntries"=dword:00000000
@@ -156,7 +137,6 @@ Windows Registry Editor Version 5.00
 "RMPcieFLRPolicy"=dword:00000001
 "PrimaryPushBufferSize"=dword:00000001
 "EnablePerformanceMode"=dword:00000001
-"DisableBugcheckCallback"=dword:00000001
 "EnableMidGfxpSharedBuffer"=dword:00000001
 "AllowMaxPerf"=dword:00000001
 
@@ -199,11 +179,6 @@ Windows Registry Editor Version 5.00
 "EnableSparseTexture"=dword:00000001
 "EnableSegmentPreservation"=dword:00000001
 "AllowHWGC6"=dword:00000001
-
-; === System ===
-"DmaRemappingCompatible"=dword:00000000
-"EnableIommuIsolationOnWDDM216"=dword:00000000
-
 ; === Logging ===
 "LogWarningEntries"=dword:00000000
 "LogPagingEntries"=dword:00000000
@@ -227,7 +202,6 @@ Windows Registry Editor Version 5.00
 "RMPcieFLRPolicy"=dword:00000001
 "PrimaryPushBufferSize"=dword:00000001
 "EnablePerformanceMode"=dword:00000001
-"DisableBugcheckCallback"=dword:00000001
 "EnableMidGfxpSharedBuffer"=dword:00000001
 "DisablePreemption"=dword:00000001
 
@@ -263,22 +237,6 @@ Windows Registry Editor Version 5.00
 [HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Control\GraphicsDrivers\Scheduler]
 "EnablePreemption"=dword:00000000
 "VsyncIdleTimeout"=dword:00000000
-
-; ============================================================
-; Windows Media Foundation (Disable Frame Server for lower latency)
-; ============================================================
-[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Microsoft\Windows Media Foundation]
-"EnableFrameServerMode"=-
-
-[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows Media Foundation]
-"EnableFrameServerMode"=-
-
-; ============================================================
-; NVIDIA Image Scaling (NIS) - New Version (Driver 535+)
-; ============================================================
-[HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\nvlddmkm\Parameters\FTS]
-"EnableGR535"=dword:00000001
-
 ; ============================================================
 ; END OF FILE
 ; ============================================================
