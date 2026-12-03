@@ -213,7 +213,9 @@ AGENTS.md text eol=lf
 # CI/CD
 *.yml text eol=lf
 *.yaml text eol=lf
-*.json text
+# JSON stays LF: biome formats with LF, and the pre-commit hook checks it
+*.json text eol=lf
+*.jsonc text eol=lf
 
 # Scripts auto-extracted from XML
 *.ps1 text eol=crlf
