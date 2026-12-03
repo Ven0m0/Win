@@ -89,6 +89,16 @@ Describe "Start-SetupWin11" {
       Should -Invoke winget -Times 1 -Exactly -ParameterFilter { $Rest -contains 'jdx.mise' }
     }
 
+    It "Fails when a prerequisite stays missing after its install" {
+      $setup.Present['uv'] = $false
+      $setup.WingetExit = 1
+
+      $result = Start-SetupWin11 -SkipWSL -SkipDebloat -SkipPackages
+
+      $result | Should -BeFalse
+      Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*FAIL*Missing after install: uv*' }
+    }
+
     It "Installs Git through winget when git is missing" {
       $setup.Present['git'] = $false
 
@@ -309,5 +319,34 @@ Describe "Setup switch surface" {
 
   It "Invoke-Bootstrap params match bootstrap.ps1 script params" {
     $script:invokeBootstrapSwitches | Should -Be $script:bootstrapSwitches
+  }
+}
+
+Describe "Initialize-ShellEnvironment" {
+  BeforeEach {
+    # Keep the tests off the real service manager and ssh-agent configuration.
+    Mock Get-Service { [pscustomobject]@{ Name = 'ssh-agent'; StartType = 'Manual'; Status = 'Stopped' } }
+    Mock Set-Service { }
+    Mock Add-WindowsCapability { }
+  }
+
+  It "Skips the DISM capability query when ssh is already available" {
+    Mock Get-Command { $null }
+    Mock Get-Command -ParameterFilter { $Name -eq 'ssh' } {
+      [pscustomobject]@{ Name = 'ssh'; Source = 'C:\Windows\System32\OpenSSH\ssh.exe' }
+    }
+    Mock Get-WindowsCapability { throw 'Get-WindowsCapability must not be called when ssh exists' }
+
+    { Initialize-ShellEnvironment } | Should -Not -Throw
+    Should -Invoke Get-WindowsCapability -Times 0 -Exactly
+  }
+
+  It "Warns instead of aborting when the capability query fails" {
+    Mock Get-Command { $null }
+    Mock Get-Command -ParameterFilter { $Name -eq 'ssh' } { $null }
+    Mock Get-WindowsCapability { throw 'DISM is busy' }
+
+    { Initialize-ShellEnvironment -WarningAction SilentlyContinue } | Should -Not -Throw
+    Should -Invoke Get-WindowsCapability -Times 1 -Exactly
   }
 }

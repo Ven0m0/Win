@@ -51,7 +51,7 @@ This single command chains the whole setup:
    - **Deploy all configs** — every tracked config to its correct path via mise-managed dotbot (`mise install` + `mise run bootstrap`)
    - Optionally install WSL2
 
-`Setup-Win11.ps1` no longer clones the repository itself — it operates on wherever it's located (`bootstrap.ps1`'s clone, or a manual checkout) and assumes prerequisites are already installed.
+`Setup-Win11.ps1` no longer clones the repository itself - it operates on wherever it's located (`bootstrap.ps1`'s clone, or a manual checkout) and installs the prerequisites it needs (winget, Git, PowerShell 7+, mise, uv) if they are missing.
 
 **Unattended mode** (zero prompts) — piping into `iex` can't forward parameters, so use `ScriptBlock.Create` instead:
 
@@ -90,7 +90,7 @@ The full chain, in the order each layer actually runs:
 
 1. **`bootstrap.ps1`** (internet entry point) — self-elevates, installs winget/Git/Python/mise/uv if missing, shallow-clones the repo, then invokes `Setup-Win11.ps1`.
 2. **`Scripts/Setup-Win11.ps1`** (`#Requires -RunAsAdministrator`) — orchestrates the local machine setup in 6 phases:
-   1. **Prerequisites** — verifies winget, Git, PowerShell 7+, and mise are available (registers winget via App Installer if absent, configures OpenSSH/git credential helper/TERM, installs Git/pwsh via winget if missing, fails if mise is absent)
+   1. **Prerequisites** — ensures winget, Git, PowerShell 7+, mise, and uv are available (registers winget via App Installer if absent, installs Git/pwsh/mise/uv via winget if missing, configures OpenSSH/git credential helper/TERM)
    2. **Debloat** — runs `Scripts/debloat-windows.ps1 -NoRestorePoint -Unattended` (skip with `-SkipDebloat`)
    3. **Install software catalog** — runs `Scripts/Install-Packages.ps1`, which reads `Scripts/packages.psd1` (skip with `-SkipPackages`)
    4. **Deploy configs** — `mise install` then `mise run bootstrap`, which invokes `Scripts/Setup-Dotfiles.ps1`

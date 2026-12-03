@@ -51,9 +51,17 @@ function Initialize-ShellEnvironment {
     [CmdletBinding(SupportsShouldProcess)]
     param()
 
-    $ssh = Get-WindowsCapability -Online -Name 'OpenSSH.Client*' | Select-Object -First 1
-    if ($ssh -and $ssh.State -ne 'Installed' -and $PSCmdlet.ShouldProcess($ssh.Name, 'Add Windows capability')) {
-        $null = Add-WindowsCapability -Online -Name $ssh.Name
+    # Windows 11 ships the OpenSSH client, so only touch DISM when ssh is actually missing: the
+    # capability query can sit for minutes when another servicing operation holds the DISM lock.
+    if (-not (Get-Command ssh -ErrorAction SilentlyContinue)) {
+        try {
+            $ssh = Get-WindowsCapability -Online -Name 'OpenSSH.Client*' -ErrorAction Stop | Select-Object -First 1
+            if ($ssh -and $ssh.State -ne 'Installed' -and $PSCmdlet.ShouldProcess($ssh.Name, 'Add Windows capability')) {
+                $null = Add-WindowsCapability -Online -Name $ssh.Name
+            }
+        } catch {
+            Write-Warning "OpenSSH client setup skipped: $($_.Exception.Message)"
+        }
     }
 
     # Windows ships ssh-agent disabled; Manual lets `ssh-add` start it on demand.
@@ -183,8 +191,14 @@ function Start-SetupWin11 {
     # Fresh winget installs only update the registry PATH; dotbot's `pwsh` steps need it in this process.
     Update-EnvironmentPath
 
-    if (-not (Get-Command mise -ErrorAction SilentlyContinue)) {
-        Write-Status 'mise is not resolvable after install - open a new terminal and re-run setup' -Status 'FAIL'
+    # Invoke-Operation records a failed install without aborting, so verify the tools phase 4 cannot
+    # run without. Git/pwsh failures are already reported there and do not block the deploy.
+    $missingTools = @('uv', 'mise' | Where-Object {
+            -not (Get-Command $_ -ErrorAction SilentlyContinue)
+        })
+    if ($missingTools.Count -gt 0) {
+        $missingList = $missingTools -join ', '
+        Write-Status "Missing after install: $missingList - open a new terminal and re-run setup" -Status 'FAIL'
         return $false
     }
 
