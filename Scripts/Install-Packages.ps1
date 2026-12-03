@@ -393,8 +393,13 @@ function Start-InstallPackage {
     }
 
     # SHA256 of the reviewed installer scripts. These run elevated, so a changed upstream script is
-    # refused until someone reviews it and updates the hash (computed 2026-11-14).
-    $ScoopInstallerSha256 = '94f983b190438311e006b957db7c8422709e0ba62a6c2ac04e278164108f2512'
+    # refused until someone reviews it and updates the hash.
+    # Scoop is pinned to a commit, not get.scoop.sh: that URL redirects to master, so the hash stops
+    # matching on the next upstream commit and every clean install fails.
+    $scoopInstallerCommit = 'e983215f03f87e63e341337fe106fb5fc9c35bd1'
+    $ScoopInstallerUrl = 'https://raw.githubusercontent.com/ScoopInstaller/Install/' +
+      "$scoopInstallerCommit/install.ps1"
+    $ScoopInstallerSha256 = '4d2e09ddc6deba5268dc8125f5234c16327cc3f39b104172e91fe3838ac9c639'
     $ChocoInstallerSha256 = '44e045ed5350758616d664c5af631e7f2cd10165f5bf2bd82cbf3a0bb8f63462'
 
     function Assert-InstallerHash {
@@ -421,7 +426,7 @@ function Start-InstallPackage {
             try {
                 $guid = [System.Guid]::NewGuid().ToString('N')
                 $scoopInstaller = Join-Path -Path $env:TEMP -ChildPath "install-scoop-$guid.ps1"
-                Invoke-RestMethod -Uri 'https://get.scoop.sh' -OutFile $scoopInstaller
+                Invoke-RestMethod -Uri $ScoopInstallerUrl -OutFile $scoopInstaller
                 Assert-InstallerHash -Path $scoopInstaller -Sha256 $ScoopInstallerSha256
                 # This script is elevated and Scoop's installer refuses admin without -RunAsAdmin.
                 & $scoopInstaller -RunAsAdmin

@@ -20,7 +20,7 @@ Describe "Start-SetupWin11" {
     $global:LASTEXITCODE = 0
     # Mock bodies resolve this through dynamic scoping; keep all per-test knobs in one object.
     $setup = @{
-      Present   = @{ winget = $true; git = $true; pwsh = $true; mise = $true }
+      Present   = @{ winget = $true; git = $true; pwsh = $true; uv = $true; mise = $true }
       MiseExit  = @{ install = 0; run = 0 }
       WingetExit = 0
       WslExit   = 1
@@ -32,9 +32,20 @@ Describe "Start-SetupWin11" {
     Mock Initialize-ShellEnvironment { }
     Mock Get-Command {
       if ($setup.Present[$Name]) { [pscustomobject]@{ Name = $Name; Source = "$Name.exe" } }
-    } -ParameterFilter { $Name -in @('winget', 'git', 'pwsh', 'mise') }
+    } -ParameterFilter { $Name -in @('winget', 'git', 'pwsh', 'uv', 'mise') }
     Mock mise { $global:LASTEXITCODE = $setup.MiseExit[$Rest[0]] }
-    Mock winget { $global:LASTEXITCODE = $setup.WingetExit }
+    Mock winget {
+      $global:LASTEXITCODE = $setup.WingetExit
+      if ($setup.WingetExit -ne 0) { return }
+      $idIndex = [Array]::IndexOf(@($Rest), '--id')
+      if ($idIndex -lt 0) { return }
+      switch ($Rest[$idIndex + 1]) {
+        'Git.Git' { $setup.Present['git'] = $true }
+        'Microsoft.PowerShell' { $setup.Present['pwsh'] = $true }
+        'astral-sh.uv' { $setup.Present['uv'] = $true }
+        'jdx.mise' { $setup.Present['mise'] = $true }
+      }
+    }
     Mock wsl.exe {
       $setup.WslCalls.Add((@($args | ForEach-Object { $_ }) -join ' '))
       $global:LASTEXITCODE = $setup.WslExit
@@ -69,14 +80,13 @@ Describe "Start-SetupWin11" {
       $result | Should -Be $false
     }
 
-    It "Fails without deploying when mise is missing" {
+    It "Installs mise through winget when mise is missing" {
       $setup.Present['mise'] = $false
 
       $result = Start-SetupWin11 -SkipWSL -SkipDebloat -SkipPackages
 
-      $result | Should -BeFalse
-      Should -Invoke mise -Times 0 -Exactly
-      Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*mise not found*' }
+      $result | Should -BeTrue
+      Should -Invoke winget -Times 1 -Exactly -ParameterFilter { $Rest -contains 'jdx.mise' }
     }
 
     It "Installs Git through winget when git is missing" {
@@ -94,6 +104,14 @@ Describe "Start-SetupWin11" {
       $null = Start-SetupWin11 -SkipWSL -SkipDebloat -SkipPackages
 
       Should -Invoke winget -Times 1 -Exactly -ParameterFilter { $Rest -contains 'Microsoft.PowerShell' }
+    }
+
+    It "Installs uv through winget when uv is missing" {
+      $setup.Present['uv'] = $false
+
+      $null = Start-SetupWin11 -SkipWSL -SkipDebloat -SkipPackages
+
+      Should -Invoke winget -Times 1 -Exactly -ParameterFilter { $Rest -contains 'astral-sh.uv' }
     }
 
     It "Reports a failed prerequisite install but keeps going" {
@@ -162,6 +180,17 @@ Describe "Start-SetupWin11" {
       $result | Should -BeFalse
       Should -Invoke Pop-Location -Times 1 -Exactly
     }
+
+    It "Still runs the WSL phase and the summary after a deploy failure" {
+      $setup.MiseExit['run'] = 2
+      $setup.WslExit = 1
+
+      $result = Start-SetupWin11 -Unattended -SkipDebloat -SkipPackages
+
+      $result | Should -BeFalse
+      ($setup.WslCalls -join ';') | Should -BeLike '*--status*'
+      Should -Invoke Write-Host -ParameterFilter { "$Object" -like '*Setup Summary*' }
+    }
   }
 
   Context "WSL phase" {
@@ -215,6 +244,10 @@ Describe "Setup switch surface" {
         param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Start-SetupWin11'
       }, $true)
     $script:functionSwitches = Get-SwitchName -ParamBlock $fn.Body.ParamBlock
+    $bootstrapFn = $bootstrapAst.Find({
+        param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and $n.Name -eq 'Invoke-Bootstrap'
+      }, $true)
+    $script:invokeBootstrapSwitches = Get-SwitchName -ParamBlock $bootstrapFn.Body.ParamBlock
   }
 
   It "bootstrap.ps1 declares the switches it forwards" {
@@ -259,10 +292,22 @@ Describe "Setup switch surface" {
   }
 
   It "bootstrap.ps1 handles an empty PSCommandPath and does not exit on the relaunch path" {
-    $text = Get-Content -Raw -Path (Join-Path $PSScriptRoot '..\bootstrap.ps1')
-    $text | Should -Match 'runFromFile'
-    $text | Should -Match 'Invoke-WebRequest -Uri \$rawUrl'
-    $relaunch = [regex]::Match($text, '(?s)if \(-not \$isAdmin -or -not \$runFromFile\).*?\n\}\n').Value
-    $relaunch | Should -Not -Match '\bexit\b'
+    $fn = $script:bootstrapAst.Find({
+        param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] -and
+        $n.Name -eq 'Invoke-BootstrapElevation'
+      }, $true)
+    $fn | Should -Not -BeNullOrEmpty
+    $body = $fn.Extent.Text
+    $body | Should -Match 'if \(-not \$isAdmin -or -not \$runFromFile\)'
+    $body | Should -Match 'Invoke-WebRequest -Uri \$rawUrl'
+    $exits = $fn.FindAll({
+        param($n) $n -is [System.Management.Automation.Language.CommandAst] -and
+        $n.GetCommandName() -eq 'exit'
+      }, $true)
+    @($exits).Count | Should -Be 0
+  }
+
+  It "Invoke-Bootstrap params match bootstrap.ps1 script params" {
+    $script:invokeBootstrapSwitches | Should -Be $script:bootstrapSwitches
   }
 }

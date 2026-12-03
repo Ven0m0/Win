@@ -29,6 +29,9 @@
     Skip the full software installation phase (Install-Packages.ps1).
 .PARAMETER SkipDebloat
     Skip the Windows debloat phase (debloat-windows.ps1).
+.EXAMPLE
+    ./bootstrap.ps1 -Unattended
+    Runs the whole clean-install chain without prompting for WSL2.
 #>
 [CmdletBinding(SupportsShouldProcess)]
 param(
@@ -72,6 +75,8 @@ function Install-WingetPackage {
         Winget package identifier.
     .PARAMETER Name
         Human-readable name for output messages.
+    .OUTPUTS
+        System.Boolean. True when the package is installed (or already was).
     #>
     param(
         [Parameter(Mandatory)][string]$Command,
@@ -86,7 +91,8 @@ function Install-WingetPackage {
     }
     Write-Info "Installing $Name via winget..."
     winget install --id $Id --silent --accept-source-agreements --accept-package-agreements | Out-Null
-    if ($LASTEXITCODE -ne 0 -and $LASTEXITCODE -ne -1978335189) {
+    # Same success set as Scripts/Common.ps1 Install-WingetTool: installed, already installed, no applicable installer.
+    if ($LASTEXITCODE -notin @(0, -1978335189, -1978335230)) {
         Write-Fail "Failed to install $Name (exit code $LASTEXITCODE)"
         return $false
     }
@@ -98,49 +104,16 @@ function Install-WingetPackage {
     return $true
 }
 
-# Self-elevate if not admin. Under `iwr | iex` there is no script file ($PSCommandPath is empty),
-# so fetch the same script to a temp file first; relaunching `-File ""` would do nothing useful.
-$isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
-  [Security.Principal.WindowsBuiltInRole]::Administrator
-)
-$runFromFile = [bool]$PSCommandPath
-if (-not $isAdmin -or -not $runFromFile) {
-    $scriptFile = $PSCommandPath
-    if (-not $runFromFile) {
-        Write-Info 'Running from a pipe (iex): saving bootstrap.ps1 to a temp file to relaunch...'
-        $tempName = 'bootstrap-' + [guid]::NewGuid().ToString('N') + '.ps1'
-        $scriptFile = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath $tempName
-        $ProgressPreference = 'SilentlyContinue'
-        $rawUrl = 'https://raw.githubusercontent.com/Ven0m0/Win/main/bootstrap.ps1'
-        Invoke-WebRequest -Uri $rawUrl -OutFile $scriptFile -UseBasicParsing
-    }
-    $pwshCmd = Get-Command pwsh -ErrorAction SilentlyContinue
-    $shell = if ($pwshCmd) { $pwshCmd.Source } else { 'PowerShell.exe' }
-    $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$scriptFile`""
-    foreach ($key in $PSBoundParameters.Keys) {
-        if ($PSBoundParameters[$key]) { $argList += " -$key" }
-    }
-    if ($isAdmin) {
-        Write-Info 'Relaunching from file...'
-        Start-Process $shell -ArgumentList $argList -NoNewWindow -Wait
-    } else {
-        Write-Info 'Administrator privileges required. Relaunching...'
-        Start-Process $shell -ArgumentList $argList -Verb RunAs
-    }
-    # `exit` would close the user's shell when this text was piped into iex; `return` only ends the script.
-    return
-}
-
-Write-Host ''
-Write-Host '=== Ven0m0/Win - One-Command Bootstrap ===' -ForegroundColor Cyan
-Write-Host ''
-
-# ---------------------------------------------------------------------------
-# Step 1: Ensure winget (pre-requisite for everything below)
-# ---------------------------------------------------------------------------
-Write-Info 'Checking for winget...'
-
 function Install-Winget {
+    <#
+    .SYNOPSIS
+        Installs the winget CLI from the latest microsoft/winget-cli GitHub release.
+    .DESCRIPTION
+        Downloads the release msixbundle, requires a published sha256 digest, verifies it, and
+        registers the package. Used only when winget is missing (old Windows 10 images, cleaned images).
+    .OUTPUTS
+        System.Boolean. True when the package was installed.
+    #>
     param([string]$Method = 'msix')
     if ($Method -eq 'msix') {
         # GitHub latest release method
@@ -177,101 +150,262 @@ function Install-Winget {
     return $false
 }
 
-if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
-    Write-Info 'winget not found - installing...'
-    $installed = Install-Winget
-    if (-not $installed) {
-        Write-Fail 'Failed to install winget automatically.'
-        Write-Host '  Please install winget manually from: https://aka.ms/getwinget' -ForegroundColor Yellow
-        Write-Host '  Then re-run this script.' -ForegroundColor Yellow
-        exit 1
+function Invoke-BootstrapElevation {
+    <#
+    .SYNOPSIS
+        Relaunches this script from a file with admin rights when needed.
+    .DESCRIPTION
+        Under `iwr | iex` there is no script file ($PSCommandPath is empty), so the script is
+        fetched to a temp file first; relaunching `-File ""` would do nothing useful.
+    .PARAMETER BoundParameters
+        Parameters bound to this invocation, forwarded to the relaunched copy.
+    .OUTPUTS
+        System.Boolean. True when a relaunch was started, false when already elevated from a file.
+    #>
+    param([hashtable]$BoundParameters = @{})
+
+    $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
+      [Security.Principal.WindowsBuiltInRole]::Administrator
+    )
+    $runFromFile = [bool]$PSCommandPath
+    if (-not $isAdmin -or -not $runFromFile) {
+        $scriptFile = $PSCommandPath
+        if (-not $runFromFile) {
+            Write-Info 'Running from a pipe (iex): saving bootstrap.ps1 to a temp file to relaunch...'
+            $tempName = 'bootstrap-' + [guid]::NewGuid().ToString('N') + '.ps1'
+            $scriptFile = Join-Path -Path ([System.IO.Path]::GetTempPath()) -ChildPath $tempName
+            $ProgressPreference = 'SilentlyContinue'
+            $rawUrl = 'https://raw.githubusercontent.com/Ven0m0/Win/main/bootstrap.ps1'
+            Invoke-WebRequest -Uri $rawUrl -OutFile $scriptFile -UseBasicParsing
+        }
+        $pwshCmd = Get-Command pwsh -ErrorAction SilentlyContinue
+        $shell = if ($pwshCmd) { $pwshCmd.Source } else { 'PowerShell.exe' }
+        $argList = "-NoProfile -ExecutionPolicy Bypass -File `"$scriptFile`""
+        foreach ($key in $BoundParameters.Keys) {
+            if ($BoundParameters[$key]) { $argList += " -$key" }
+        }
+        if ($isAdmin) {
+            Write-Info 'Relaunching from file...'
+            Start-Process $shell -ArgumentList $argList -NoNewWindow -Wait
+        } else {
+            Write-Info 'Administrator privileges required. Relaunching...'
+            Start-Process $shell -ArgumentList $argList -Verb RunAs
+        }
+        # `exit` would close the user's shell when this text was piped into iex; `return` only ends the script.
+        return $true
     }
-    Write-Ok 'winget installed successfully'
-} else {
-    Write-Ok 'winget is already installed'
+    return $false
 }
 
-# ---------------------------------------------------------------------------
-# Step 2: Install prerequisites (Git, Python, mise, uv)
-# ---------------------------------------------------------------------------
-Write-Info 'Installing prerequisites...'
-
-$prereqs = @(
-    @{ Command = 'git';    Id = 'Git.Git';            Name = 'Git' },
-    @{ Command = 'python'; Id = 'Python.Python.3.14'; Name = 'Python 3.14' },
-    @{ Command = 'mise';   Id = 'jdx.mise';            Name = 'mise' },
-    @{ Command = 'uv';     Id = 'astral-sh.uv';        Name = 'uv' }
-)
-
-$gitReady = $true
-foreach ($prereq in $prereqs) {
-    $ok = Install-WingetPackage -Command $prereq.Command -Id $prereq.Id -Name $prereq.Name
-    if (-not $ok -and $prereq.Command -eq 'git') { $gitReady = $false }
+function Add-GitToPath {
+    <#
+    .SYNOPSIS
+        Makes git resolvable in this session, including right after a winget install.
+    .DESCRIPTION
+        winget writes the machine PATH but the running process keeps its old copy. When git is not
+        on PATH, probe the default Git install locations and prepend the first hit.
+    .OUTPUTS
+        System.Boolean. True when git is resolvable.
+    #>
+    if (Get-Command git -ErrorAction SilentlyContinue) { return $true }
+    foreach ($root in @($env:ProgramFiles, ${env:ProgramFiles(x86)})) {
+        if (-not $root) { continue }
+        $candidate = Join-Path -Path $root -ChildPath 'Git\cmd\git.exe'
+        if (Test-Path -LiteralPath $candidate) {
+            $env:PATH = (Split-Path -Path $candidate -Parent) + ';' + $env:PATH
+            return $true
+        }
+    }
+    return $false
 }
 
-if (-not $gitReady) {
-    Write-Fail 'Git is required to clone the repository. Install it manually and re-run.'
-    exit 1
+function Initialize-Prerequisites {
+    <#
+    .SYNOPSIS
+        Installs the tools this repository needs before it can clone and deploy itself.
+    .OUTPUTS
+        System.Boolean. False when Git could not be installed.
+    #>
+    Write-Info 'Installing prerequisites...'
+
+    $prereqs = @(
+        @{ Command = 'git';    Id = 'Git.Git';            Name = 'Git' },
+        @{ Command = 'python'; Id = 'Python.Python.3.14'; Name = 'Python 3.14' },
+        @{ Command = 'mise';   Id = 'jdx.mise';            Name = 'mise' },
+        @{ Command = 'uv';     Id = 'astral-sh.uv';        Name = 'uv' }
+    )
+
+    $gitReady = $true
+    foreach ($prereq in $prereqs) {
+        $ok = Install-WingetPackage -Command $prereq.Command -Id $prereq.Id -Name $prereq.Name
+        if (-not $ok -and $prereq.Command -eq 'git') { $gitReady = $false }
+    }
+
+    # winget only updates the registry PATH; the clone and the setup child process need it now.
+    Update-SessionPath
+
+    if (-not $gitReady) {
+        Write-Fail 'Git is required to clone the repository. Install it manually and re-run.'
+        return $false
+    }
+    return $true
 }
 
-# ---------------------------------------------------------------------------
-# Step 3: Shallow-clone the repository
-# ---------------------------------------------------------------------------
-$projectRoot = Join-Path $env:USERPROFILE 'project'
-$repoDir = Join-Path $projectRoot 'Win'
-$repoUrl = 'https://github.com/Ven0m0/Win.git'
+function Sync-Repository {
+    <#
+    .SYNOPSIS
+        Clones the dotfiles repository, or pulls into the existing shallow clone.
+    .OUTPUTS
+        System.String. Repository directory, or $null when the clone failed.
+    #>
+    if (-not (Add-GitToPath)) {
+        Write-Fail 'Git is installed but not resolvable in this session. Restart the terminal and re-run.'
+        return $null
+    }
 
-if (-not (Test-Path $projectRoot)) {
-    Write-Info "Creating project directory: $projectRoot"
-    $null = New-Item -ItemType Directory -Path $projectRoot -Force
+    $projectRoot = Join-Path $env:USERPROFILE 'project'
+    $repoDir = Join-Path $projectRoot 'Win'
+    $repoUrl = 'https://github.com/Ven0m0/Win.git'
+
+    if (-not (Test-Path $projectRoot)) {
+        Write-Info "Creating project directory: $projectRoot"
+        $null = New-Item -ItemType Directory -Path $projectRoot -Force
+    }
+
+    Write-Info 'Cloning dotfiles repository...'
+    if (Test-Path $repoDir) {
+        Write-Info 'Repository already exists - pulling updates...'
+        git -C $repoDir pull --depth 1
+        if ($LASTEXITCODE -ne 0) {
+            Write-Warn "Pull failed (exit $LASTEXITCODE), attempting fresh clone"
+            Remove-Item $repoDir -Recurse -Force -ErrorAction SilentlyContinue
+        } else {
+            Write-Ok 'Repository updated'
+        }
+    }
+
+    if (-not (Test-Path $repoDir)) {
+        git clone --depth 1 $repoUrl $repoDir
+        if ($LASTEXITCODE -ne 0) {
+            Write-Fail "Failed to clone repository (exit code $LASTEXITCODE)"
+            return $null
+        }
+        Write-Ok 'Repository cloned'
+    }
+    return $repoDir
 }
 
-Write-Info 'Cloning dotfiles repository...'
-if (Test-Path $repoDir) {
-    Write-Info 'Repository already exists - pulling updates...'
-    git -C $repoDir pull --depth 1
+function Start-FullSetup {
+    <#
+    .SYNOPSIS
+        Runs Scripts/Setup-Win11.ps1 from the cloned repository.
+    .PARAMETER RepoDir
+        Repository root that contains Scripts/Setup-Win11.ps1.
+    .PARAMETER SetupParameters
+        Parameters forwarded to Setup-Win11.ps1.
+    .OUTPUTS
+        System.Boolean. False when the setup script is missing or reported failures.
+    #>
+    param(
+        [Parameter(Mandatory)][string]$RepoDir,
+        [hashtable]$SetupParameters = @{}
+    )
+
+    $setupScript = Join-Path $RepoDir 'Scripts\Setup-Win11.ps1'
+    if (-not (Test-Path $setupScript)) {
+        Write-Fail "Setup-Win11.ps1 not found at: $setupScript"
+        return $false
+    }
+
+    Write-Info 'Running full Windows 11 setup...'
+    # Setup-Win11 reports through its exit code; reset it so a script that returns without exiting
+    # cannot inherit a stale nonzero value from an earlier native command.
+    $global:LASTEXITCODE = 0
+    & $setupScript @SetupParameters
     if ($LASTEXITCODE -ne 0) {
-        Write-Warn "Pull failed (exit $LASTEXITCODE), attempting fresh clone"
-        Remove-Item $repoDir -Recurse -Force -ErrorAction SilentlyContinue
+        Write-Fail 'Windows 11 setup reported failure(s). Review the summary above.'
+        return $false
+    }
+    return $true
+}
+
+function Invoke-Bootstrap {
+    <#
+    .SYNOPSIS
+        Runs the clean-install chain: winget, prerequisites, clone, full setup.
+    .OUTPUTS
+        System.Boolean. True when the chain completed (or handed off to an elevated copy).
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param(
+        [switch]$Unattended,
+        [switch]$Force,
+        [switch]$SkipWingetTools,
+        [switch]$SkipWSL,
+        [switch]$SkipPackages,
+        [switch]$SkipDebloat
+    )
+
+    if (Invoke-BootstrapElevation -BoundParameters $PSBoundParameters) { return $true }
+
+    Write-Host ''
+    Write-Host '=== Ven0m0/Win - One-Command Bootstrap ===' -ForegroundColor Cyan
+    Write-Host ''
+
+    # -------------------------------------------------------------------------
+    # Step 1: Ensure winget (pre-requisite for everything below)
+    # -------------------------------------------------------------------------
+    Write-Info 'Checking for winget...'
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Write-Info 'winget not found - installing...'
+        if (-not (Install-Winget)) {
+            Write-Fail 'Failed to install winget automatically.'
+            Write-Host '  Please install winget manually from: https://aka.ms/getwinget' -ForegroundColor Yellow
+            Write-Host '  Then re-run this script.' -ForegroundColor Yellow
+            return $false
+        }
+        Write-Ok 'winget installed successfully'
+        Update-SessionPath
     } else {
-        Write-Ok 'Repository updated'
+        Write-Ok 'winget is already installed'
+    }
+
+    # -------------------------------------------------------------------------
+    # Step 2: Install prerequisites (Git, Python, mise, uv)
+    # -------------------------------------------------------------------------
+    if (-not (Initialize-Prerequisites)) { return $false }
+
+    # -------------------------------------------------------------------------
+    # Step 3: Shallow-clone the repository
+    # -------------------------------------------------------------------------
+    $repoDir = Sync-Repository
+    if (-not $repoDir) { return $false }
+
+    # -------------------------------------------------------------------------
+    # Step 4: Chain into the full Windows 11 setup (debloat, packages, dotbot, WSL)
+    # -------------------------------------------------------------------------
+    $setupParams = @{}
+    foreach ($key in $PSBoundParameters.Keys) { $setupParams[$key] = $PSBoundParameters[$key] }
+    if ($WhatIfPreference) { $setupParams['WhatIf'] = $true }
+
+    if (-not (Start-FullSetup -RepoDir $repoDir -SetupParameters $setupParams)) { return $false }
+
+    Write-Host ''
+    Write-Ok 'Setup Complete!'
+    Write-Host ''
+    Write-Host "  Repository: $repoDir" -ForegroundColor Cyan
+    Write-Host '  Please restart your terminal or PowerShell session to load the new profile.' -ForegroundColor Cyan
+    Write-Host '  Run Get-Help about_* or explore Scripts/ for available utilities.' -ForegroundColor Cyan
+    Write-Host ''
+    return $true
+}
+
+if ($MyInvocation.InvocationName -ne '.') {
+    $result = Invoke-Bootstrap @PSBoundParameters
+    if (-not $result) {
+        # Only a file-based run reports through the exit code. When piped into iex, `exit` would
+        # close the user's shell, so leave the session alone and let the messages above speak.
+        if ($PSCommandPath) { exit 1 }
+        Write-Warn 'Bootstrap failed. Fix the issue above and re-run.'
     }
 }
-
-if (-not (Test-Path $repoDir)) {
-    git clone --depth 1 $repoUrl $repoDir
-    if ($LASTEXITCODE -ne 0) {
-        Write-Fail "Failed to clone repository (exit code $LASTEXITCODE)"
-        exit 1
-    }
-    Write-Ok 'Repository cloned'
-}
-
-# ---------------------------------------------------------------------------
-# Step 4: Chain into the full Windows 11 setup (debloat, packages, dotbot, WSL)
-# ---------------------------------------------------------------------------
-$setupScript = Join-Path $repoDir 'Scripts\Setup-Win11.ps1'
-if (-not (Test-Path $setupScript)) {
-    Write-Fail "Setup-Win11.ps1 not found at: $setupScript"
-    exit 1
-}
-
-Write-Info 'Running full Windows 11 setup...'
-$setupParams = @{}
-foreach ($key in $PSBoundParameters.Keys) { $setupParams[$key] = $PSBoundParameters[$key] }
-if ($WhatIfPreference) { $setupParams['WhatIf'] = $true }
-
-& $setupScript @setupParams
-# Setup-Win11 reports through its exit code; it emits nothing on the pipeline.
-if ($LASTEXITCODE -ne 0) {
-    Write-Fail 'Windows 11 setup reported failure(s). Review the summary above.'
-    exit 1
-}
-
-Write-Host ''
-Write-Ok 'Setup Complete!'
-Write-Host ''
-Write-Host "  Repository: $repoDir" -ForegroundColor Cyan
-Write-Host '  Please restart your terminal or PowerShell session to load the new profile.' -ForegroundColor Cyan
-Write-Host '  Run Get-Help about_* or explore Scripts/ for available utilities.' -ForegroundColor Cyan
-Write-Host ''

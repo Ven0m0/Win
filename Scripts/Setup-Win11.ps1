@@ -164,13 +164,29 @@ function Start-SetupWin11 {
         }
     } else { Write-Status 'PowerShell 7+ is available' -Status 'OK' }
 
+    if (-not (Get-Command uv -ErrorAction SilentlyContinue)) {
+        $null = Invoke-Operation -Name 'Installing uv' -Action {
+            $ProgressPreference = 'SilentlyContinue'
+            & winget install --id astral-sh.uv --silent --accept-source-agreements --accept-package-agreements
+            if ($LASTEXITCODE -notin @(0, -1978335189)) { throw "uv install failed with exit code $LASTEXITCODE" }
+        }
+    } else { Write-Status 'uv is available' -Status 'OK' }
+
+    if (-not (Get-Command mise -ErrorAction SilentlyContinue)) {
+        $null = Invoke-Operation -Name 'Installing mise' -Action {
+            $ProgressPreference = 'SilentlyContinue'
+            & winget install --id jdx.mise --silent --accept-source-agreements --accept-package-agreements
+            if ($LASTEXITCODE -notin @(0, -1978335189)) { throw "mise install failed with exit code $LASTEXITCODE" }
+        }
+    } else { Write-Status 'mise is available' -Status 'OK' }
+
     # Fresh winget installs only update the registry PATH; dotbot's `pwsh` steps need it in this process.
     Update-EnvironmentPath
 
     if (-not (Get-Command mise -ErrorAction SilentlyContinue)) {
-        Write-Status 'mise not found - run bootstrap.ps1 first (installs git/python/mise/uv and clones the repo)' -Status 'FAIL'
+        Write-Status 'mise is not resolvable after install - open a new terminal and re-run setup' -Status 'FAIL'
         return $false
-    } else { Write-Status 'mise is available' -Status 'OK' }
+    }
 
     $null = Invoke-Operation -Name 'Shell environment (OpenSSH, git credential helper, TERM)' -Action {
         Initialize-ShellEnvironment -WhatIf:$WhatIfPreference
@@ -218,6 +234,7 @@ function Start-SetupWin11 {
     Write-Host ''
     Write-Host '[4/6] Deploying configs via mise/dotbot...' -ForegroundColor Cyan
 
+    $bootstrapFailed = $false
     Push-Location -Path $repoRoot
     try {
         if ($WhatIfPreference) {
@@ -235,11 +252,12 @@ function Start-SetupWin11 {
             Write-Status 'Bootstrap completed' -Status 'OK'
         }
     } catch {
+        # A failed config deploy must not skip WSL setup or the summary; report it at the end instead.
         Write-Status "Bootstrap failed: $_" -Status 'FAIL'
+        $bootstrapFailed = $true
+    } finally {
         Pop-Location
-        return $false
     }
-    Pop-Location
 
     # ---------------------------------------------------------------------------
     # Phase 5: Optional WSL2
@@ -301,7 +319,7 @@ function Start-SetupWin11 {
     }
     Write-Host ''
 
-    return $true
+    return (-not $bootstrapFailed)
 
 }
 
