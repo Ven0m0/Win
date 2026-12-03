@@ -1,7 +1,7 @@
 {
     "name": "Untitled",
     "DesktopAudioDevice1": {
-        "prev_ver": 537001986,
+        "prev_ver": 553648131,
         "name": "Desktop Audio",
         "uuid": "bacbdf6e-ad2e-44f8-a925-cdc85090b3b0",
         "id": "wasapi_output_capture",
@@ -9,7 +9,7 @@
         "settings": {
             "device_id": "default"
         },
-        "mixers": 255,
+        "mixers": 3,
         "sync": 0,
         "flags": 0,
         "volume": 1.0,
@@ -23,16 +23,19 @@
         "hotkeys": {
             "libobs.mute": [],
             "libobs.unmute": [],
+            "libobs.monitor-on": [],
+            "libobs.monitor-off": [],
             "libobs.push-to-mute": [],
             "libobs.push-to-talk": []
         },
         "deinterlace_mode": 0,
         "deinterlace_field_order": 0,
         "monitoring_type": 0,
+        "monitoring_enabled": false,
         "private_settings": {}
     },
     "AuxAudioDevice1": {
-        "prev_ver": 537001986,
+        "prev_ver": 553648131,
         "name": "Mic/Aux",
         "uuid": "6c11a84f-c33a-4b96-8a75-5a681a4d05cd",
         "id": "wasapi_input_capture",
@@ -40,7 +43,7 @@
         "settings": {
             "device_id": "default"
         },
-        "mixers": 255,
+        "mixers": 5,
         "sync": 0,
         "flags": 0,
         "volume": 1.0,
@@ -54,24 +57,27 @@
         "hotkeys": {
             "libobs.mute": [],
             "libobs.unmute": [],
+            "libobs.monitor-on": [],
+            "libobs.monitor-off": [],
             "libobs.push-to-mute": [],
             "libobs.push-to-talk": []
         },
         "deinterlace_mode": 0,
         "deinterlace_field_order": 0,
         "monitoring_type": 0,
+        "monitoring_enabled": false,
         "private_settings": {}
     },
     "sources": [
         {
-            "prev_ver": 537001986,
+            "prev_ver": 553648131,
             "name": "Game Capture",
             "uuid": "dd141b43-53ef-4b81-ba16-55b146b18f93",
             "id": "game_capture",
             "versioned_id": "game_capture",
             "settings": {
-                "capture_mode": "window",
-                "window": "Minecraft* 1.21.11 - Multiplayer (3rd-party Server):GLFW30:javaw.exe",
+                "window": "Fortnite  :UnrealWindow:FortniteClient-Win64-Shipping.exe",
+                "capture_mode": "any_fullscreen",
                 "capture_overlays": false
             },
             "mixers": 255,
@@ -88,6 +94,8 @@
             "hotkeys": {
                 "libobs.mute": [],
                 "libobs.unmute": [],
+                "libobs.monitor-on": [],
+                "libobs.monitor-off": [],
                 "libobs.push-to-mute": [],
                 "libobs.push-to-talk": [],
                 "hotkey_start": [],
@@ -96,10 +104,11 @@
             "deinterlace_mode": 0,
             "deinterlace_field_order": 0,
             "monitoring_type": 0,
+            "monitoring_enabled": false,
             "private_settings": {}
         },
         {
-            "prev_ver": 537001986,
+            "prev_ver": 553648131,
             "name": "Scene",
             "uuid": "9bf956aa-cd53-4136-9839-af88d2697010",
             "id": "scene",
@@ -184,6 +193,7 @@
             "deinterlace_mode": 0,
             "deinterlace_field_order": 0,
             "monitoring_type": 0,
+            "monitoring_enabled": false,
             "canvas_uuid": "6c69626f-6273-4c00-9d88-c5136d61696e",
             "private_settings": {}
         }
@@ -226,7 +236,7 @@
     "saved_projectors": [],
     "preview_locked": false,
     "scaling_enabled": false,
-    "scaling_level": -9,
+    "scaling_level": -69,
     "scaling_off_x": 0.0,
     "scaling_off_y": 0.0,
     "virtual-camera": {
