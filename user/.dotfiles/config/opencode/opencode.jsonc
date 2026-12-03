@@ -119,7 +119,7 @@
       "obsidian-hybrid-search": {
         "type": "local",
         "command": [
-          "C:\\Users\\Ven0m0\\AppData\\Local\\mise\\installs\\node\\24.22.0\\node.exe",
+          "node",
           "C:\\Users\\Ven0m0\\AppData\\Local\\obsidian-hybrid-search\\app\\node_modules\\obsidian-hybrid-search\\dist\\src\\server.js"
         ],
         "disabled": false,
@@ -343,11 +343,11 @@
     }
   ],
   "plugins": [
-    "kilo-tools@git+https://github.com/Ven0m0/claude-config.git#05096b39cde03e1d9ab13a14d01c9813a15f85e3",
-    "@tarquinen/opencode-dcp@3.2.0",
-    "context-mode@2.1.4",
+    "kilo-tools@git+https://github.com/Ven0m0/claude-config.git#201248d49144bd8d4ad8f3e676072ab05da60804",
+    "@tarquinen/opencode-dcp@3.2.2",
+    "context-mode@2.2.5",
     "opencode-ecosystem-manager@0.3.2",
-    "cc-safety-net@2.7.12",
+    "cc-safety-net@2.9.1",
     "envsitter-guard@0.1.1",
     "opencode-handoff@0.7.0",
     "opencode-dir-tree-tui@1.0.6",
