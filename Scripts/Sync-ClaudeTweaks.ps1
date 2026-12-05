@@ -43,11 +43,24 @@ if ($running -and -not $Force) {
   exit 0
 }
 
-if (-not (Test-Path -Path (Join-Path -Path $lccRepo -ChildPath '.git'))) { throw "lcc repo not found: $lccRepo" }
+$lccUrl = 'https://github.com/skrabe/lobotomized-claude-code'
 
 try {
   # Network first: a failed fetch must not leave the binary restored to stock but unpatched.
-  Invoke-Native 'git fetch origin' { git -C $lccRepo fetch origin }
+  # The repo is a pure cache. A corrupt reftable makes git either resolve no refs or crash on fetch
+  # (0xC0000005), so health is checked locally before fetching; a corrupt repo is replaced by a clone
+  # (--ref-format=files avoids the reftable store). A healthy repo whose fetch fails still throws.
+  $healthy = $false
+  if (Test-Path -Path (Join-Path -Path $lccRepo -ChildPath '.git')) {
+    $null = git -C $lccRepo rev-parse --verify --quiet origin/main
+    $healthy = $LASTEXITCODE -eq 0
+  }
+  if ($healthy) {
+    Invoke-Native 'git fetch origin' { git -C $lccRepo fetch origin }
+  } else {
+    if (Test-Path -Path $lccRepo) { Remove-Item -Path $lccRepo -Recurse -Force }
+    Invoke-Native 'git clone lcc repo' { git clone --ref-format=files $lccUrl $lccRepo }
+  }
 
   # Stock binary first, so a version change does not start from a patched one.
   Invoke-Native 'tweakcc-fixed --restore' { bunx --bun $tweakcc --restore }
