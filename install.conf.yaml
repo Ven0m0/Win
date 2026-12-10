@@ -45,7 +45,7 @@
 #   emulators\azaharplus\qt-config.ini             → scoop persist\azaharplus\user\config\ or %APPDATA%\AzaharPlus\config\ (seed only)
 #   emulators\eden\qt-config.ini                   → scoop persist\eden\user\config\ or %APPDATA%\eden\config\ (seed only)
 #   DDU\Settings\Settings.xml                      → %PROGRAMDATA%\DDU\Settings.xml
-#   obs\                                           → %APPDATA%\obs-studio\ (basic profiles/scenes + plugin_config)
+#   obs\                                           → %APPDATA%\obs-studio\ (basic profiles/scenes)
 #   nvidia\                                        → manual — mixed scripts/.reg/.nip files for selective use
 #   nvidia\nvidia-settings.ps1                     → applies Base.nip via NvidiaProfileInspector + legacy sharpen registry key (admin only)
 #   nvidia\msi-afterburner\                        → manual — copy skin files to MSI Afterburner Skins directory
