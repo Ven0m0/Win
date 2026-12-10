@@ -1,1 +1,1 @@
-{"rate_control":"CBR","bitrate":5000,"preset":"p2","adaptive_quantization":false,"lookahead":false,"multipass":"qres","keyint_sec":2}
+{"rate_control":"CQP","bitrate":5000,"preset":"p2","adaptive_quantization":false,"lookahead":false,"multipass":"qres","keyint_sec":2,"cqp":23}
