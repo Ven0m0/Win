@@ -81,7 +81,7 @@ Windows Registry Editor Version 5.00
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\ffmpeg.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000006
 
-; === Below normal (5): Steam/NVIDIA background helpers ===
+; === Below normal (5): Steam/NVIDIA/Legcord/OBS background helpers ===
 ; 5 = BELOW_NORMAL_PRIORITY_CLASS. 6 = ABOVE_NORMAL, 4 = NORMAL, 1 = IDLE.
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\steam.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000005
@@ -96,6 +96,12 @@ Windows Registry Editor Version 5.00
 "CpuPriorityClass"=dword:00000005
 
 [HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\NVDisplay.Container.exe\PerfOptions]
+"CpuPriorityClass"=dword:00000005
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\Legcord.exe\PerfOptions]
+"CpuPriorityClass"=dword:00000005
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Image File Execution Options\obs64.exe\PerfOptions]
 "CpuPriorityClass"=dword:00000005
 
 ; === Idle (1): SteelSeries suite. steamwebhelper is below normal instead:
