@@ -44,6 +44,32 @@ Describe "enable-timer-res.ps1" {
         Mock Get-FileFromWeb { }
     }
 
+    Context "Set-GlobalTimerResolutionKey" {
+        BeforeAll {
+            Mock New-RestorePoint { }
+            Mock Set-RegistryValue { }
+        }
+
+        It "Skips the registry write below Windows 11 (build 19045)" {
+            Mock Get-OSBuild { 19045 }
+
+            Set-GlobalTimerResolutionKey
+
+            Should -Invoke Set-RegistryValue -Times 0 -Exactly
+            Should -Invoke Write-ColorOutput -ParameterFilter { $Object -like '*ignored before Windows 11*' }
+        }
+
+        It "Writes the key on Windows 11 (build 22631)" {
+            Mock Get-OSBuild { 22631 }
+
+            Set-GlobalTimerResolutionKey
+
+            Should -Invoke Set-RegistryValue -Times 1 -Exactly -ParameterFilter {
+                $Name -eq 'GlobalTimerResolutionRequests' -and $Data -eq '1'
+            }
+        }
+    }
+
     Context "Write-StatusMessage" -Skip:(-not $IsAdmin) {
         It "Calls Write-ColorOutput with the message text" {
             Write-StatusMessage "test message" "Info"

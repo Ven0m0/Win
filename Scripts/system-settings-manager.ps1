@@ -20,6 +20,104 @@ $ProgressPreference = 'SilentlyContinue'
 
 
 #region Performance Settings
+# Script-scoped so tests can redirect it.
+$Script:CoreParkingBackupPath = Join-Path -Path $env:ProgramData -ChildPath 'Win\core-parking-backup.json'
+$Script:CoreParkingSetting = 'CPMINCORES', 'CPMINCORES1'
+$Script:PresenceWriterKey = ("HKLM\SOFTWARE\Microsoft\WindowsRuntime\ActivatableClassId\" +
+  "Windows.Gaming.GameBar.PresenceServer.Internal.PresenceWriter")
+
+function Get-PowerSettingIndex {
+  # Returns AC/DC indexes of a sub_processor setting on the active scheme, or $null when it does not exist.
+  [CmdletBinding()]
+  param([Parameter(Mandatory)][string]$Setting)
+
+  # 5.1 turns native stderr into a terminating error under 'Stop'; a missing setting must stay quiet.
+  $ErrorActionPreference = 'Continue'
+  $output = powercfg /qh scheme_current sub_processor $Setting 2>&1
+  # Locale-independent: the current AC and DC indexes are the last two "0x..." values printed.
+  $hex = @($output | ForEach-Object {
+      if ("$_" -match ':\s*0x([0-9a-fA-F]+)\s*$') { [Convert]::ToInt64($Matches[1], 16) }
+    })
+  if ($hex.Count -lt 2) { return $null }
+  [pscustomobject]@{ AC = $hex[-2]; DC = $hex[-1] }
+}
+
+function Set-PowerSettingIndex {
+  [CmdletBinding()]
+  param(
+    [Parameter(Mandatory)][string]$Setting,
+    [Parameter(Mandatory)][int64]$AC,
+    [Parameter(Mandatory)][int64]$DC,
+    [string]$Scheme = 'scheme_current'
+  )
+
+  $ErrorActionPreference = 'Continue'
+  $ok = $true
+  foreach ($mode in @(@('/setacvalueindex', $AC), @('/setdcvalueindex', $DC))) {
+    $null = powercfg $mode[0] $Scheme sub_processor $Setting $mode[1] 2>&1
+    if ($LASTEXITCODE -ne 0) {
+      Write-Warning "powercfg $($mode[0]) $Setting failed (exit $LASTEXITCODE)"
+      $ok = $false
+    }
+  }
+  $ok
+}
+
+function Disable-CoreParking {
+  [CmdletBinding()]
+  param()
+
+  # Record the originals once; a second run must not overwrite them with the already-modified values.
+  if (-not (Test-Path -LiteralPath $Script:CoreParkingBackupPath)) {
+    $backup = @{}
+    # Pin the plan so a later plan switch cannot restore onto the wrong scheme.
+    $active = powercfg /getactivescheme 2>&1 | Out-String
+    if ($active -match '([0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12})') { $backup['Scheme'] = $Matches[1] }
+    foreach ($setting in $Script:CoreParkingSetting) {
+      $index = Get-PowerSettingIndex -Setting $setting
+      if ($index) { $backup[$setting] = @{ AC = $index.AC; DC = $index.DC } }
+    }
+    if ($backup.Count -gt 0) {
+      $null = New-Item -ItemType Directory -Force -Path (Split-Path -Path $Script:CoreParkingBackupPath -Parent)
+      $backup | ConvertTo-Json -Depth 3 | Set-Content -LiteralPath $Script:CoreParkingBackupPath -Encoding ASCII
+    }
+  }
+
+  # CPMINCORES1 exists only on hybrid (P/E-core) CPUs; skip it quietly when absent.
+  $null = Set-PowerSettingIndex -Setting 'CPMINCORES' -AC 100 -DC 100
+  if (Get-PowerSettingIndex -Setting 'CPMINCORES1') {
+    $null = Set-PowerSettingIndex -Setting 'CPMINCORES1' -AC 100 -DC 100
+  }
+  $null = powercfg /setactive scheme_current 2>&1
+}
+
+function Restore-CoreParking {
+  [CmdletBinding()]
+  param()
+
+  if (-not (Test-Path -LiteralPath $Script:CoreParkingBackupPath)) {
+    Write-Warning ("No core-parking backup at $Script:CoreParkingBackupPath; original values are unknown, " +
+      "leaving CPMINCORES unchanged.")
+    return
+  }
+  $backup = Get-Content -LiteralPath $Script:CoreParkingBackupPath -Raw | ConvertFrom-Json
+  $scheme = if ($backup.Scheme) { $backup.Scheme } else { 'scheme_current' }
+  $restoreArgs = @{ Scheme = $scheme }
+  $failed = $false
+  foreach ($setting in $Script:CoreParkingSetting) {
+    $saved = $backup.$setting
+    if ($saved -and -not (Set-PowerSettingIndex @restoreArgs -Setting $setting -AC $saved.AC -DC $saved.DC)) {
+      $failed = $true
+    }
+  }
+  $null = powercfg /setactive $scheme 2>&1
+  if ($failed) {
+    Write-Warning "Core parking restore incomplete; keeping $Script:CoreParkingBackupPath for a retry."
+    return
+  }
+  Remove-Item -LiteralPath $Script:CoreParkingBackupPath -Force
+}
+
 function Set-PerformanceSetting {
   <#
   .SYNOPSIS
@@ -27,6 +125,10 @@ function Set-PerformanceSetting {
   #>
   [CmdletBinding(SupportsShouldProcess)]
   param()
+
+  if (-not $PSCmdlet.ShouldProcess('Performance settings', 'Apply')) {
+    return
+  }
 
   Clear-Host
   Write-Host "Applying Performance Settings..." -ForegroundColor Cyan
@@ -55,6 +157,26 @@ function Set-PerformanceSetting {
   Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Name "PowerThrottlingOff" `
     -Type REG_DWORD -Data "1"
 
+  # djdallmann: Win11 parks cores even on High/Ultimate plans; undone by Restore-DefaultPerformanceSetting.
+  Write-Host "  [*] Disabling core parking..." -ForegroundColor Gray
+  Disable-CoreParking
+
+  # PC-Tuning background trims.
+  Write-Host "  [*] Disabling FTH, automatic maintenance, WU driver installs, Game Bar PresenceWriter..." `
+    -ForegroundColor Gray
+  Set-RegistryValue -Path "HKLM\SOFTWARE\Microsoft\FTH" -Name "Enabled" -Type REG_DWORD -Data "0"
+  Set-RegistryValue -Path "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance" `
+    -Name "MaintenanceDisabled" -Type REG_DWORD -Data "1"
+  Set-RegistryValue -Path "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" `
+    -Name "ExcludeWUDriversInQualityUpdate" -Type REG_DWORD -Data "1"
+  try {
+    # TrustedInstaller-owned key: a denied write is expected on stock ACLs, so warn and continue.
+    Set-RegistryValue -Path $Script:PresenceWriterKey -Name "ActivationType" -Type REG_DWORD -Data "0"
+  } catch {
+    $err = $_
+    Write-Warning "PresenceWriter ActivationType not changed: $($err.Exception.Message)"
+  }
+
   Write-Host "  [*] Enabling USB overclock compatibility..." -ForegroundColor Gray
   Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\CI\Policy" -Name "WHQLSettings" `
     -Type REG_DWORD -Data "1"
@@ -78,6 +200,10 @@ function Restore-DefaultPerformanceSetting {
   #>
   [CmdletBinding(SupportsShouldProcess)]
   param()
+
+  if (-not $PSCmdlet.ShouldProcess('Performance settings', 'Restore defaults')) {
+    return
+  }
 
   Clear-Host
   Write-Host "Restoring Default Performance Settings..." -ForegroundColor Cyan
@@ -103,6 +229,23 @@ function Restore-DefaultPerformanceSetting {
 
   Write-Host "  [*] Removing power throttling override..." -ForegroundColor Gray
   Remove-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" -Name "PowerThrottlingOff"
+
+  Write-Host "  [*] Restoring core parking..." -ForegroundColor Gray
+  Restore-CoreParking
+
+  Write-Host "  [*] Restoring FTH, maintenance, WU driver and PresenceWriter defaults..." -ForegroundColor Gray
+  Set-RegistryValue -Path "HKLM\SOFTWARE\Microsoft\FTH" -Name "Enabled" -Type REG_DWORD -Data "1"
+  # Both are absent by default.
+  Remove-RegistryValue -Path "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Schedule\Maintenance" `
+    -Name "MaintenanceDisabled"
+  Remove-RegistryValue -Path "HKLM\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate" `
+    -Name "ExcludeWUDriversInQualityUpdate"
+  try {
+    Set-RegistryValue -Path $Script:PresenceWriterKey -Name "ActivationType" -Type REG_DWORD -Data "1"
+  } catch {
+    $err = $_
+    Write-Warning "PresenceWriter ActivationType not restored: $($err.Exception.Message)"
+  }
 
   Write-Host "  [*] Restoring USB settings..." -ForegroundColor Gray
   # Value is absent by default; writing 0 would leave a non-default value behind.

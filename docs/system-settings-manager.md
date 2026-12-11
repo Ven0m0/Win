@@ -18,7 +18,7 @@ inside it.
 
 | Category | Apply | Restore / revert |
 | --- | --- | --- |
-| Performance Optimizations | Hibernate off, fast boot off, lock/sleep flyout options hidden, power throttling off, `WHQLSettings`, raw mouse throttle off, `ms_server` binding disabled on all adapters | "Restore Default Settings" re-enables each; removes the override values |
+| Performance Optimizations | Hibernate off, fast boot off, lock/sleep flyout options hidden, power throttling off, `WHQLSettings`, raw mouse throttle off, `ms_server` binding disabled on all adapters, core parking off (`CPMINCORES`/`CPMINCORES1` = 100; originals saved once to `%ProgramData%\Win\core-parking-backup.json`), FTH off, automatic maintenance off, no driver installs via Windows Update, Game Bar PresenceWriter off (TrustedInstaller key, warns if denied) | "Restore Default Settings" re-enables each; removes the override values; core parking is restored from the backup JSON (warns and leaves it alone if the file is missing) |
 | NVIDIA GPU Settings | P0 state on, HDCP off, driver signature override toggle, launcher for `user\.dotfiles\config\nvidia\xtremeg-installer.ps1`, view settings | "P0 State: Default", "HDCP: Default" write `0` |
 | MSI Mode Configuration | MSI mode on | MSI mode off |
 | EDID Override Manager | Apply EDID override | Remove EDID override, view status |

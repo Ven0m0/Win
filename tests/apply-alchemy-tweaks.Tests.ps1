@@ -84,8 +84,6 @@ Describe 'apply-alchemy-tweaks.ps1' -Skip:$notAdmin {
       @{ Path = "$ctl\FileSystem"; Name = 'NtfsDisableLastAccessUpdate'; Data = '1' }
       @{ Path = "$ctl\Session Manager\Memory Management"; Name = 'DisablePagingExecutive'; Data = '1' }
       @{ Path = $profileKey; Name = 'SystemResponsiveness'; Data = '10' }
-      @{ Path = "$profileKey\Tasks\Games"; Name = 'Latency Sensitive'; Data = 'True' }
-      @{ Path = 'HKLM\SYSTEM\CurrentControlSet\Services\MMCSS'; Name = 'Start'; Data = '2' }
       @{ Path = "$ctl\Power\PowerThrottling"; Name = 'PowerThrottlingOff'; Data = '1' }
       @{ Path = 'HKCU\SOFTWARE\Microsoft\GameBar'; Name = 'GameDVR_Enabled'; Data = '0' }
     ) {
@@ -110,8 +108,14 @@ Describe 'apply-alchemy-tweaks.ps1' -Skip:$notAdmin {
       $alch.Removed.Name | Select-Object -Unique | Should -Be 'Pri'
     }
 
-    It 'Disables the dynamic tick through bcdedit' {
+    It 'Does not touch bcdedit by default' {
       & $scriptPath
+
+      Should -Invoke bcdedit -Times 0 -Exactly
+    }
+
+    It 'Disables the dynamic tick through bcdedit only with -IncludeExperimental' {
+      & $scriptPath -IncludeExperimental
 
       Should -Invoke bcdedit -Times 1 -Exactly -ParameterFilter {
         $args[0] -eq '/set' -and $args[1] -eq 'disabledynamictick' -and $args[2] -eq 'yes'
@@ -163,6 +167,28 @@ Describe 'apply-alchemy-tweaks.ps1' -Skip:$notAdmin {
 
       $alch.Reg.Name | Should -Not -Contain 'GlobalDisableThirdPartyEnhancements'
       $alch.Host -join "`n" | Should -Not -Match 'Experimental tweaks'
+    }
+
+    It 'Does not write the placebo/risky values by default' {
+      & $scriptPath
+
+      $alch.Reg.Name | Should -Not -Contain 'DpcWatchdogPeriod'
+      $alch.Reg.Name | Should -Not -Contain 'CPPCEnable'
+      @($alch.Reg | Where-Object { $_.Path -like '*\Tasks\Games' }) | Should -BeNullOrEmpty
+    }
+
+    It 'Writes the placebo/risky values with -IncludeExperimental' {
+      & $scriptPath -IncludeExperimental
+
+      $alch.Reg.Name | Should -Contain 'DpcWatchdogPeriod'
+      $alch.Reg.Name | Should -Contain 'CPPCEnable'
+      @($alch.Reg | Where-Object { $_.Path -like '*\Tasks\Games' }).Count | Should -BeGreaterThan 0
+    }
+
+    It 'Never writes NetworkThrottlingIndex' {
+      & $scriptPath -IncludeExperimental
+
+      $alch.Reg.Name | Should -Not -Contain 'NetworkThrottlingIndex'
     }
 
     It 'Is applied with -IncludeExperimental on top of the default tweaks' {

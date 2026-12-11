@@ -20,6 +20,9 @@
   Duplicate domains are dropped: a domain already covered by custom-hosts.txt
   or the StevenBlack list is not added again from .\lists.
 
+  Domains in allowlist.txt (same format as .\lists) are removed from the
+  StevenBlack download and from .\lists. custom-hosts.txt is not filtered.
+
 .PARAMETER InstallDir
   Folder holding this script, updateHostsWindows.ps1, custom-hosts.txt, lists,
   backups and logs. Defaults to the folder that contains this script.
@@ -53,6 +56,7 @@ if (-not $InstallDir) {
 $hostsPath = Join-Path $env:WinDir 'System32\drivers\etc\hosts'
 $updater = Join-Path $InstallDir 'updateHostsWindows.ps1'
 $customPath = Join-Path $InstallDir 'custom-hosts.txt'
+$allowPath = Join-Path $InstallDir 'allowlist.txt'
 $listsDir = Join-Path $InstallDir 'lists'
 $backupDir = Join-Path $InstallDir 'backups'
 $logDir = Join-Path $InstallDir 'logs'
@@ -196,6 +200,26 @@ try {
   }
   Write-Log "staged list validated: $($blocklist.Count) lines, $($blocked.Count) blocked domains"
 
+  # allowlist.txt unblocks domains from the download and .\lists; custom-hosts.txt still wins.
+  $allowed = [System.Collections.Generic.HashSet[string]]::new(
+    [System.StringComparer]::OrdinalIgnoreCase
+  )
+  if (Test-Path $allowPath) {
+    foreach ($domain in (Read-DomainList -Path $allowPath).Domains) {
+      $null = $allowed.Add($domain)
+    }
+  }
+  if ($allowed.Count -gt 0) {
+    $before = $blocklist.Count
+    $blocklist = @(foreach ($line in $blocklist) {
+        if ($line -match '^\s*(?:0\.0\.0\.0|127\.0\.0\.1)\s+(\S+)' -and $allowed.Contains($Matches[1])) {
+          continue
+        }
+        $line
+      })
+    Write-Log "allowlist.txt: $($allowed.Count) domains, removed $($before - $blocklist.Count) downloaded entries"
+  }
+
   # Domains the download already covers, so repo lists never duplicate them.
   $covered = [System.Collections.Generic.HashSet[string]]::new(
     [System.StringComparer]::OrdinalIgnoreCase
@@ -221,6 +245,10 @@ try {
     }
   }
   Write-Log "merging $($customMappings.Count) preserved custom entries"
+  # Marking allowed domains as covered keeps .\lists from re-adding them.
+  foreach ($domain in $allowed) {
+    $null = $covered.Add($domain)
+  }
 
   $extraSources = [System.Collections.Generic.List[object]]::new()
   $extraTotal = 0

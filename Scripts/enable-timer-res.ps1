@@ -222,6 +222,25 @@ function Start-TimerResolutionNow {
     }
 }
 
+function Get-OSBuild {
+    [Environment]::OSVersion.Version.Build
+}
+
+function Set-GlobalTimerResolutionKey {
+    # PC-Tuning: only Win11 / Server 2022+ (build 22000+) reads this key; the Win10 kernel ignores it.
+    # The SetTimerResolution task still works on Win10 (per-process requests), so only the key is skipped.
+    if ((Get-OSBuild) -lt 22000) {
+        Write-StatusMessage ("GlobalTimerResolutionRequests is ignored before Windows 11 (build 22000); " +
+            "skipping the registry write.") "Info"
+        return
+    }
+    New-RestorePoint -Description 'Before global timer resolution registry change'
+    Set-RegistryValue `
+        -Path 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' `
+        -Name 'GlobalTimerResolutionRequests' -Type REG_DWORD -Data '1'
+    Write-StatusMessage "Registry configured (GlobalTimerResolutionRequests = 1)" "Success"
+}
+
 function Get-TimerResolutionStatus {
     Write-StatusMessage "" "Info"
     Write-StatusMessage "=== Timer Resolution Status ===" "Info"
@@ -287,11 +306,7 @@ Write-StatusMessage "" "Info"
 # Step 2: Enable registry key for global timer resolution
 Write-StatusMessage "Step 2: Configuring registry for global timer resolution..." "Info"
 try {
-    New-RestorePoint -Description 'Before global timer resolution registry change'
-    Set-RegistryValue `
-        -Path 'HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel' `
-        -Name 'GlobalTimerResolutionRequests' -Type REG_DWORD -Data '1'
-    Write-StatusMessage "Registry configured (GlobalTimerResolutionRequests = 1)" "Success"
+    Set-GlobalTimerResolutionKey
 }
 catch {
     Write-StatusMessage "Failed to configure registry: $($_.Exception.Message)" "Error"

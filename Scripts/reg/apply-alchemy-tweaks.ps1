@@ -9,6 +9,12 @@
     Ports alchemy/Officially-Verified-main and Verified-Tweaks-main (applied
     always) plus Experimental-Tweaks-main (opt-in via -IncludeExperimental).
 
+    Cross-checked against valleyofdoom/PC-Tuning, BoringBoredom/PC-Optimization-Hub
+    and djdallmann/GamingPCSetup. Moved to -IncludeExperimental (placebo or risky):
+    bcdedit disabledynamictick, DpcTimeout/DpcWatchdogPeriod/DpcWatchdogProfileOffset,
+    the MMCSS Games and DisplayPostProcessing task profiles, and CPPCEnable=0.
+    Dropped as exact no-ops: NetworkThrottlingIndex=10 and Services\MMCSS Start=2.
+
     Deliberately skipped (kept from upstream research, not re-derived here):
     machine-specific Video/Class-GUID priority keys ("Base and OverTarget
     Priorities" - no corroboration these affect WDDM scheduling); "Max
@@ -340,23 +346,18 @@ function Set-KernelTweak {
     }
     Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management" `
         -Name "DisablePagingExecutive" -Type REG_DWORD -Data "1"
-    Set-RegistryValue -Path "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile" `
-        -Name "NetworkThrottlingIndex" -Type REG_DWORD -Data "10"
-    if ($PSCmdlet.ShouldProcess('disabledynamictick', 'bcdedit /set')) {
-        $null = bcdedit /set disabledynamictick yes
-    }
+    # Skipped: NetworkThrottlingIndex=10 -- already the Windows default; djdallmann
+    # measured disabling it as harmful and recommends keeping 10-20.
+    # disabledynamictick moved to Set-ExperimentalTweak (djdallmann: no effect).
     # Skipped: "Max Pending Interrupts.reg" invented ~50 env-var names under
     # Session Manager\Environment that nothing in the kernel or drivers reads.
 
     Set-RegistryValueTable -Path "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" -Values @{
         InterruptSteeringDisabled = "1"
         DistributeTimers          = "1"
-        DpcWatchdogProfileOffset  = "0"
-        DpcTimeout                = "0"
         IdealDpcRate              = "1"
         MaximumDpcQueueDepth      = "1"
         MinimumDpcRate            = "1"
-        DpcWatchdogPeriod         = "0"
         SplitLargeCaches          = "1"
     }
     # Skipped: alchemy's "Thread DPC" tweak set ThreadDpcEnable=0 (ordinary,
@@ -391,7 +392,7 @@ function Set-MmcssTweak {
         NoLazyMode           = "1"
         LazyModeTimeout      = "10000"
     }
-    Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Services\MMCSS" -Name "Start" -Type REG_DWORD -Data "2"
+    # Skipped: Services\MMCSS Start=2 -- already the Windows default (no-op).
     # Skipped: AlwaysOn/LazyMode -- alchemy's own NOTE.txt (driver reverse
     # engineering) says these two value names are never read by the MMCSS
     # driver. NoLazyMode/LazyModeTimeout are among the values that same note
@@ -399,11 +400,10 @@ function Set-MmcssTweak {
 
     # MMCSS task scheduler profiles (ported from Batlez-Tweaks.bat) -- real,
     # documented categories, distinct from the AlwaysOn/LazyMode no-ops above.
+    # Games and DisplayPostProcessing moved to Set-ExperimentalTweak (djdallmann: nothing registers with them).
     $mmcssTasks = @{
-        Audio                 = @{ Priority = '6'; Category = 'High' }
-        DisplayPostProcessing = @{ Priority = '8'; Category = 'High' }
-        Games                 = @{ Priority = '6'; Category = 'High'; Latency = 'True' }
-        'Pro Audio'           = @{ Priority = '1'; Category = 'High' }
+        Audio       = @{ Priority = '6'; Category = 'High' }
+        'Pro Audio' = @{ Priority = '1'; Category = 'High' }
     }
     foreach ($task in $mmcssTasks.Keys) {
         $path = "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\$task"
@@ -512,10 +512,9 @@ function Set-PowerTweak {
     Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Power" -Name "PlatformAoAcOverride" -Type REG_DWORD -Data "0"
     Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Power\PowerThrottling" `
         -Name "PowerThrottlingOff" -Type REG_DWORD -Data "1"
-    Set-RegistryValueTable -Path "HKLM\SYSTEM\CurrentControlSet\Control\Processor" -Values @{
-        CPPCEnable        = "0"
-        AllowPepPerfStates = "0"
-    }
+    # CPPCEnable=0 moved to Set-ExperimentalTweak (can break preferred-core boost).
+    Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Processor" -Name "AllowPepPerfStates" `
+        -Type REG_DWORD -Data "0"
     Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\I/O System" `
         -Name "CountOperations" -Type REG_DWORD -Data "0"
     Set-RegistryValue -Path "HKLM\SOFTWARE\Policies\Microsoft\Windows\fssProv" -Name "EncryptProtocol" -Type REG_DWORD -Data "0"
@@ -550,6 +549,34 @@ function Set-ExperimentalTweak {
     if (-not $PSCmdlet.ShouldProcess('Experimental tweaks', 'Apply')) {
         return
     }
+
+    Write-Host "  [*] Moved from the default run (placebo or risky)..." -ForegroundColor Gray
+    # Evidence: djdallmann HAL audit measured no effect from disabledynamictick.
+    if ($PSCmdlet.ShouldProcess('disabledynamictick', 'bcdedit /set')) {
+        $null = bcdedit /set disabledynamictick yes
+    }
+    # Evidence: disables the DPC watchdog, so a stuck driver hangs instead of bugchecking.
+    Set-RegistryValueTable -Path "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" -Values @{
+        DpcWatchdogProfileOffset = "0"
+        DpcTimeout               = "0"
+        DpcWatchdogPeriod        = "0"
+    }
+    # Evidence: djdallmann: no process registers with the Games/DisplayPostProcessing tasks.
+    $movedMmcssTasks = @{
+        DisplayPostProcessing = @{ Priority = '8'; Category = 'High' }
+        Games                 = @{ Priority = '6'; Category = 'High'; Latency = 'True' }
+    }
+    foreach ($task in $movedMmcssTasks.Keys) {
+        $path = "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\$task"
+        Set-RegistryValue -Path $path -Name 'GPU Priority' -Type REG_DWORD -Data '8'
+        Set-RegistryValue -Path $path -Name 'Priority' -Type REG_DWORD -Data $movedMmcssTasks[$task].Priority
+        Set-RegistryValue -Path $path -Name 'Scheduling Category' -Type REG_SZ -Data $movedMmcssTasks[$task].Category
+        if ($movedMmcssTasks[$task].Latency) {
+            Set-RegistryValue -Path $path -Name 'Latency Sensitive' -Type REG_SZ -Data $movedMmcssTasks[$task].Latency
+        }
+    }
+    # Evidence: can break preferred-core (CPPC) boost on hybrid CPUs.
+    Set-RegistryValue -Path "HKLM\SYSTEM\CurrentControlSet\Control\Processor" -Name "CPPCEnable" -Type REG_DWORD -Data "0"
 
     Write-Host "  [*] Experimental kernel tweaks..." -ForegroundColor Gray
     Set-RegistryValueTable -Path "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel" -Values @{
@@ -661,4 +688,5 @@ if ($IncludeExperimental) {
 
 Write-Host ""
 Write-Host "Alchemy tweaks applied." -ForegroundColor Green
-Write-Host "Note: disabledynamictick and several kernel/DWM values only take effect after a reboot." -ForegroundColor Yellow
+Write-Host ("Note: several kernel/DWM values (and disabledynamictick, with -IncludeExperimental) " +
+    "only take effect after a reboot.") -ForegroundColor Yellow

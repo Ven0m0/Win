@@ -7,10 +7,12 @@
     Network tweak GUI. The first write of a session first snapshots every key and setting it can change;
     -Restore puts that snapshot back and exits without opening the GUI.
 #>
-[CmdletBinding()]
+[CmdletBinding(SupportsShouldProcess)]
 param (
   # Re-apply the most recent snapshot (or the one named by -BackupPath) instead of opening the GUI
   [switch]$Restore,
+  # Apply the measured-effective NIC defaults (interrupt moderation on, RSS off core 0) and exit without the GUI
+  [switch]$ApplyRecommended,
   # Snapshot folder to restore; defaults to the newest under $env:USERPROFILE\Network-Tweaker-backup
   [string]$BackupPath
 )
@@ -107,8 +109,76 @@ function Restore-NetworkTweakBackup {
     Write-Host 'Restored. Restart the adapters or reboot for the driver keys to take effect.'
 }
 
+function Set-RecommendedNicSetting {
+    <#
+    .SYNOPSIS
+        Apply djdallmann-measured NIC defaults to every physical adapter that is up.
+    .DESCRIPTION
+        Interrupt moderation on (rate left at the driver default, Adaptive), RSS base CPU 2 so receive work
+        leaves core 0, and 2 receive queues when the adapter allows it. Undo with -Restore.
+    #>
+    [CmdletBinding(SupportsShouldProcess)]
+    param ()
+    $adapters = @(Get-NetAdapter -Physical | Where-Object { $_.Status -eq 'Up' })
+    if ($adapters.Count -eq 0) {
+      Write-Warning 'No physical adapter with Status Up found.'
+      return
+    }
+    # Snapshot + restore point first, so -Restore can undo; skipped on -WhatIf because it writes files.
+    if (-not $WhatIfPreference) { Invoke-NetworkTweakRestorePoint }
+    $cpuCount = [Environment]::ProcessorCount
+    foreach ($nic in $adapters) {
+      $done = [System.Collections.Generic.List[string]]::new()
+      $moderation = Get-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword '*InterruptModeration' `
+        -ErrorAction SilentlyContinue
+      if ($moderation -and $PSCmdlet.ShouldProcess($nic.Name, 'Enable *InterruptModeration')) {
+        try {
+          Set-NetAdapterAdvancedProperty -Name $nic.Name -RegistryKeyword '*InterruptModeration' `
+            -RegistryValue 1 -NoRestart -ErrorAction Stop
+          $done.Add('InterruptModeration=1')
+        } catch {
+          $err = $_
+          Write-Warning "$($nic.Name): InterruptModeration failed: $($err.Exception.Message)"
+        }
+      }
+      $rss = Get-NetAdapterRss -Name $nic.Name -ErrorAction SilentlyContinue
+      if ($rss -and $cpuCount -ge 4 -and $PSCmdlet.ShouldProcess($nic.Name, 'Set RSS BaseProcessorNumber 2')) {
+        $rssParams = @{ Name = $nic.Name; BaseProcessorNumber = 2; NoRestart = $true; ErrorAction = 'Stop' }
+        if ($rss.NumberOfReceiveQueues -lt 2) { $rssParams.NumberOfReceiveQueues = 2 }
+        try {
+          Set-NetAdapterRss @rssParams
+          $done.Add('RssBaseCpu=2')
+          if ($rssParams.ContainsKey('NumberOfReceiveQueues')) { $done.Add('RxQueues=2') }
+        } catch {
+          $err = $_
+          if ($rssParams.ContainsKey('NumberOfReceiveQueues')) {
+            # Same fallback as the GUI: some drivers reject the queue count, so retry without it.
+            Write-Warning "$($nic.Name): Set-NetAdapterRss failed ($($err.Exception.Message)); retrying without queues."
+            $rssParams.Remove('NumberOfReceiveQueues')
+            try {
+              Set-NetAdapterRss @rssParams
+              $done.Add('RssBaseCpu=2')
+            } catch {
+              $err = $_
+              Write-Warning "$($nic.Name): RSS failed: $($err.Exception.Message)"
+            }
+          } else {
+            Write-Warning "$($nic.Name): RSS failed: $($err.Exception.Message)"
+          }
+        }
+      }
+      Write-Host "$($nic.Name): $(if ($done.Count) { $done -join ', ' } else { 'no change' })"
+    }
+    if (-not $WhatIfPreference) { Write-Host 'Restart the adapters or reboot to apply. Undo: Network-Tweaker.ps1 -Restore' }
+}
+
 if ($Restore) {
   Restore-NetworkTweakBackup -Path $BackupPath
+  return
+}
+
+if ($ApplyRecommended) {
+  Set-RecommendedNicSetting
   return
 }
 
@@ -2519,12 +2589,15 @@ function applyglobal {
     }
 }
 
+# NetworkDirect settings are server-SKU only; client Windows throws, so warn instead of aborting the apply.
 function Apply_NetworkDirect {
-    Set-NetOffloadGlobalSetting -NetworkDirect $cb_osntd.Text
+    try { Set-NetOffloadGlobalSetting -NetworkDirect $cb_osntd.Text -ErrorAction Stop }
+    catch { Write-Warning "NetworkDirect not changed: $($_.Exception.Message)" }
 }
 
 function Apply_NetworkDirectGlobalFlags {
-    Set-NetOffloadGlobalSetting -NetworkDirectAcrossIPSubnets $cb_osntdais.Text
+    try { Set-NetOffloadGlobalSetting -NetworkDirectAcrossIPSubnets $cb_osntdais.Text -ErrorAction Stop }
+    catch { Write-Warning "NetworkDirectAcrossIPSubnets not changed: $($_.Exception.Message)" }
 }
 
 
@@ -3586,7 +3659,8 @@ function RSSQueuesUnlock {
     Invoke-NetworkTweakRestorePoint
     New-Item -Path "$KeyPath\Ndi\Params\*NumRssQueues" -Force
     New-ItemProperty "$KeyPath\Ndi\Params\*NumRssQueues" -Name "ParamDesc" -PropertyType "String" -Value "Maximum Number of RSS Queues" -Force
-    New-ItemProperty "$KeyPath\Ndi\Params\*NumRssQueues" -Name "default" -PropertyType "String" -Value $Script:AdapterQueues -Force
+    $queueDefault = if ($Script:AdapterQueues) { $Script:AdapterQueues } else { '2' }
+    New-ItemProperty "$KeyPath\Ndi\Params\*NumRssQueues" -Name "default" -PropertyType "String" -Value $queueDefault -Force
     New-ItemProperty "$KeyPath\Ndi\Params\*NumRssQueues" -Name "type" -PropertyTyp "String" -Value "enum" -Force
     New-Item -Path "$KeyPath\Ndi\Params\*NumRssQueues\Enum" -Force
     New-ItemProperty -Path "$KeyPath\Ndi\Params\*NumRssQueues\Enum" -Name "1" -PropertyType STRING -Value "1 Queue" -Force
@@ -3861,13 +3935,9 @@ function ApplyInterfaceSettings {
         Write-Host "BaseReachableTime:"$tb_BaseReachableTime.Text  -ForegroundColor Green
         Set-NetIPInterface -InterfaceAlias $NetConnectionID -AddressFamily $Script:AddressFamily -BaseReachableTime $tb_BaseReachableTime.Text
     }
-    if ($tb_ReachableTime.Text -eq $currentIface.ReachableTime) {
-        Write-Host "ReachableTime is same, skipping."  -ForegroundColor green
-    }
-    else {
-        Write-Host "ReachableTime:"$tb_ReachableTime.Text  -ForegroundColor Green
-        Set-NetIPInterface -InterfaceAlias $NetConnectionID -AddressFamily $Script:AddressFamily -ReachableTime $tb_ReachableTime.Text
-    }
+    # ReachableTime is randomized by the stack around BaseReachableTime, so the live value never matches the
+    # textbox and Set-NetIPInterface fails with "no matching objects". Only BaseReachableTime is applied.
+    Write-Host "ReachableTime is stack-managed (derived from BaseReachableTime), skipping."  -ForegroundColor green
     if ($tb_DadRetransmitTime.Text -eq $currentIface.DadRetransmitTime) {
         Write-Host "DadRetransmitTime is same, skipping."  -ForegroundColor green
     }

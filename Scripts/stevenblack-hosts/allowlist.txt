@@ -1,0 +1,5 @@
+# Domains Update-Blocklist.ps1 never blocks, one per line.
+# Removes them from the StevenBlack download and from .\lists (custom-hosts.txt is not filtered).
+
+# Discord email links (data package, verification, password reset) redirect through this host.
+click.discord.com

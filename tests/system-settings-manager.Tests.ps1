@@ -29,6 +29,9 @@ BeforeAll {
 
     # Safely dot source the script now that we use the execution guard pattern
     . "$PSScriptRoot/../Scripts/system-settings-manager.ps1"
+
+    # Same scope as the dot-source, so the override reaches the script's functions.
+    $Script:CoreParkingBackupPath = Join-Path -Path $TestDrive -ChildPath 'win\core-parking.json'
 }
 
 Describe "System Settings Manager" {
@@ -55,6 +58,33 @@ Describe "System Settings Manager" {
 
             # Check network binding
             Should -Invoke Enable-NetAdapterBinding -ParameterFilter { $Name -eq "*" -and $ComponentID -eq "ms_server" }
+        }
+
+        It "Disables core parking and writes the PC-Tuning trims" {
+            Set-PerformanceSetting
+
+            Should -Invoke powercfg -ParameterFilter { "$args" -match 'CPMINCORES 100' }
+            Should -Invoke Set-RegistryValue -ParameterFilter { $Name -eq 'Enabled' -and $Path -like '*\FTH' -and $Data -eq '0' }
+            Should -Invoke Set-RegistryValue -ParameterFilter { $Name -eq 'MaintenanceDisabled' -and $Data -eq '1' }
+            Should -Invoke Set-RegistryValue -ParameterFilter {
+                $Name -eq 'ExcludeWUDriversInQualityUpdate' -and $Data -eq '1'
+            }
+            Should -Invoke Set-RegistryValue -ParameterFilter {
+                $Path -like '*PresenceWriter' -and $Name -eq 'ActivationType' -and $Data -eq '0'
+            }
+        }
+
+        It "Set-PerformanceSetting writes nothing under -WhatIf" {
+            Set-PerformanceSetting -WhatIf
+
+            Should -Invoke Set-RegistryValue -Times 0 -Exactly
+            Should -Invoke powercfg -Times 0 -Exactly
+        }
+
+        It "Restore without a core-parking backup warns and makes no powercfg set calls" {
+            Restore-DefaultPerformanceSetting 3>&1 | Out-Null
+
+            Should -Invoke powercfg -Times 0 -Exactly -ParameterFilter { "$args" -match 'valueindex' }
         }
     }
 }
