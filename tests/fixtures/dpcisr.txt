@@ -1,0 +1,265 @@
+
+--------------------------
+DPC Info
+
+--------------------------
+CPU Usage Summing By Module For the Whole Trace
+
+CPU Usage from 0 us to 11435658 us:
+
+     CPU 0 Usage,      CPU 1 Usage,      CPU 2 Usage,      CPU 3 Usage,      CPU 4 Usage,      CPU 5 Usage,      CPU 6 Usage,      CPU 7 Usage,      CPU 8 Usage,      CPU 9 Usage,      CPU 10 Usage,      CPU 11 Usage,      CPU 12 Usage,      CPU 13 Usage,      CPU 14 Usage,      CPU 15 Usage,
+     usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %, Module
+       76   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, CLASSPNP.SYS
+        5   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, Ntfs.sys
+        0   0.00,         0   0.00,         0   0.00,         0   0.00,    322893   2.82,      5959   0.05,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, Wdf01000.sys
+      299   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, afd.sys
+        7   0.00,         0   0.00,    412797   3.61,         0   0.00,        17   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, dxgkrnl.sys
+       27   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, dxgmms2.sys
+      452   0.00,       271   0.00,       326   0.00,       258   0.00,       303   0.00,       186   0.00,       338   0.00,       224   0.00,       321   0.00,       268   0.00,       403   0.00,       234   0.00,       332   0.00,       283   0.00,       321   0.00,       302   0.00, ntoskrnl.exe
+      149   0.00,         0   0.00,    379224   3.32,         0   0.00,        33   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, nvlddmkm.sys
+       13   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, secnvme.sys
+     4106   0.04,      1457   0.01,      4195   0.04,      1918   0.02,      4598   0.04,      1608   0.01,      4227   0.04,      1603   0.01,      3781   0.03,      1537   0.01,      4156   0.04,      1285   0.01,      4239   0.04,      1323   0.01,      3955   0.03,      1459   0.01, storport.sys
+        1   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, storvsp.sys
+       78   0.00,        17   0.00,       116   0.00,        13   0.00,        45   0.00,        18   0.00,        15   0.00,        16   0.00,        14   0.00,        42   0.00,        18   0.00,        16   0.00,        16   0.00,        15   0.00,        16   0.00,        16   0.00, symcryptk.dll
+       79   0.00,       298   0.00,        13   0.00,        15   0.00,        91   0.00,        21   0.00,       561   0.00,        31   0.00,        77   0.00,        65   0.00,       122   0.00,        15   0.00,        80   0.00,        53   0.00,        25   0.00,        31   0.00, tcpip.sys
+
+Total = 139822
+Elapsed Time, >        0 usecs AND <=        1 usecs,   6676, or   4.77%
+Elapsed Time, >        1 usecs AND <=        2 usecs,  34999, or  25.03%
+Elapsed Time, >        2 usecs AND <=        4 usecs,  38453, or  27.50%
+Elapsed Time, >        4 usecs AND <=        8 usecs,  26694, or  19.09%
+Elapsed Time, >        8 usecs AND <=       16 usecs,  10566, or   7.56%
+Elapsed Time, >       16 usecs AND <=       32 usecs,  14225, or  10.17%
+Elapsed Time, >       32 usecs AND <=       64 usecs,   5601, or   4.01%
+Elapsed Time, >       64 usecs AND <=      128 usecs,   2593, or   1.85%
+Elapsed Time, >      128 usecs AND <=      256 usecs,     12, or   0.01%
+Elapsed Time, >      256 usecs AND <=      512 usecs,      2, or   0.00%
+Elapsed Time, >      512 usecs AND <=     1024 usecs,      1, or   0.00%
+Total,                                                139822
+
+Total = 5 for module CLASSPNP.SYS
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      0, or   0.00%
+Elapsed Time, >        2 usecs AND <=        4 usecs,      0, or   0.00%
+Elapsed Time, >        4 usecs AND <=        8 usecs,      1, or  20.00%
+Elapsed Time, >        8 usecs AND <=       16 usecs,      2, or  40.00%
+Elapsed Time, >       16 usecs AND <=       32 usecs,      2, or  40.00%
+Total,                                                     5
+
+Total = 2 for module Ntfs.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      1, or  50.00%
+Elapsed Time, >        2 usecs AND <=        4 usecs,      1, or  50.00%
+Total,                                                     2
+
+Total = 15338 for module Wdf01000.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,    475, or   3.10%
+Elapsed Time, >        1 usecs AND <=        2 usecs,    191, or   1.25%
+Elapsed Time, >        2 usecs AND <=        4 usecs,   1806, or  11.77%
+Elapsed Time, >        4 usecs AND <=        8 usecs,    567, or   3.70%
+Elapsed Time, >        8 usecs AND <=       16 usecs,   1476, or   9.62%
+Elapsed Time, >       16 usecs AND <=       32 usecs,   8462, or  55.17%
+Elapsed Time, >       32 usecs AND <=       64 usecs,   2353, or  15.34%
+Elapsed Time, >       64 usecs AND <=      128 usecs,      2, or   0.01%
+Elapsed Time, >      128 usecs AND <=      256 usecs,      3, or   0.02%
+Elapsed Time, >      256 usecs AND <=      512 usecs,      2, or   0.01%
+Elapsed Time, >      512 usecs AND <=     1024 usecs,      1, or   0.01%
+Total,                                                 15338
+
+Total = 108 for module afd.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      7, or   6.48%
+Elapsed Time, >        2 usecs AND <=        4 usecs,     96, or  88.89%
+Elapsed Time, >        4 usecs AND <=        8 usecs,      5, or   4.63%
+Total,                                                   108
+
+Total = 48755 for module dxgkrnl.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,   4392, or   9.01%
+Elapsed Time, >        1 usecs AND <=        2 usecs,    452, or   0.93%
+Elapsed Time, >        2 usecs AND <=        4 usecs,   8065, or  16.54%
+Elapsed Time, >        4 usecs AND <=        8 usecs,  20423, or  41.89%
+Elapsed Time, >        8 usecs AND <=       16 usecs,   8222, or  16.86%
+Elapsed Time, >       16 usecs AND <=       32 usecs,   4692, or   9.62%
+Elapsed Time, >       32 usecs AND <=       64 usecs,   2319, or   4.76%
+Elapsed Time, >       64 usecs AND <=      128 usecs,    183, or   0.38%
+Elapsed Time, >      128 usecs AND <=      256 usecs,      7, or   0.01%
+Total,                                                 48755
+
+Total = 14 for module dxgmms2.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,     10, or  71.43%
+Elapsed Time, >        2 usecs AND <=        4 usecs,      4, or  28.57%
+Total,                                                    14
+
+Total = 2754 for module ntoskrnl.exe
+Elapsed Time, >        0 usecs AND <=        1 usecs,    262, or   9.51%
+Elapsed Time, >        1 usecs AND <=        2 usecs,   1917, or  69.61%
+Elapsed Time, >        2 usecs AND <=        4 usecs,    545, or  19.79%
+Elapsed Time, >        4 usecs AND <=        8 usecs,     13, or   0.47%
+Elapsed Time, >        8 usecs AND <=       16 usecs,     13, or   0.47%
+Elapsed Time, >       16 usecs AND <=       32 usecs,      4, or   0.15%
+Total,                                                  2754
+
+Total = 61116 for module nvlddmkm.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,   1535, or   2.51%
+Elapsed Time, >        1 usecs AND <=        2 usecs,  31670, or  51.82%
+Elapsed Time, >        2 usecs AND <=        4 usecs,  22199, or  36.32%
+Elapsed Time, >        4 usecs AND <=        8 usecs,    767, or   1.25%
+Elapsed Time, >        8 usecs AND <=       16 usecs,    585, or   0.96%
+Elapsed Time, >       16 usecs AND <=       32 usecs,   1023, or   1.67%
+Elapsed Time, >       32 usecs AND <=       64 usecs,    927, or   1.52%
+Elapsed Time, >       64 usecs AND <=      128 usecs,   2408, or   3.94%
+Elapsed Time, >      128 usecs AND <=      256 usecs,      2, or   0.00%
+Total,                                                 61116
+
+Total = 7 for module secnvme.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      4, or  57.14%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      1, or  14.29%
+Elapsed Time, >        2 usecs AND <=        4 usecs,      1, or  14.29%
+Elapsed Time, >        4 usecs AND <=        8 usecs,      1, or  14.29%
+Total,                                                     7
+
+Total = 11335 for module storport.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      6, or   0.05%
+Elapsed Time, >        1 usecs AND <=        2 usecs,    679, or   5.99%
+Elapsed Time, >        2 usecs AND <=        4 usecs,   5597, or  49.38%
+Elapsed Time, >        4 usecs AND <=        8 usecs,   4776, or  42.13%
+Elapsed Time, >        8 usecs AND <=       16 usecs,    261, or   2.30%
+Elapsed Time, >       16 usecs AND <=       32 usecs,     16, or   0.14%
+Total,                                                 11335
+
+Total = 1 for module storvsp.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      1, or 100.00%
+Total,                                                     1
+
+Total = 186 for module symcryptk.dll
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,     67, or  36.02%
+Elapsed Time, >        2 usecs AND <=        4 usecs,    113, or  60.75%
+Elapsed Time, >        4 usecs AND <=        8 usecs,      5, or   2.69%
+Elapsed Time, >        8 usecs AND <=       16 usecs,      0, or   0.00%
+Elapsed Time, >       16 usecs AND <=       32 usecs,      1, or   0.54%
+Total,                                                   186
+
+Total = 201 for module tcpip.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      2, or   1.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      3, or   1.49%
+Elapsed Time, >        2 usecs AND <=        4 usecs,     26, or  12.94%
+Elapsed Time, >        4 usecs AND <=        8 usecs,    136, or  67.66%
+Elapsed Time, >        8 usecs AND <=       16 usecs,      7, or   3.48%
+Elapsed Time, >       16 usecs AND <=       32 usecs,     25, or  12.44%
+Elapsed Time, >       32 usecs AND <=       64 usecs,      2, or   1.00%
+Total,                                                   201
+
+All Module = 139822,  Total = 139822,   EQUAL
+
+--------------------------
+Usage From 0 ms to 11436 ms, Summing In 1 second intervals. Intervals=12
+
+                       ,      CPU 0 Usage ,      CPU 1 Usage ,      CPU 2 Usage ,      CPU 3 Usage ,      CPU 4 Usage ,      CPU 5 Usage ,      CPU 6 Usage ,      CPU 7 Usage ,      CPU 8 Usage ,      CPU 9 Usage ,      CPU 10 Usage ,      CPU 11 Usage ,      CPU 12 Usage ,      CPU 13 Usage ,      CPU 14 Usage ,      CPU 15 Usage
+Start (ms) End (ms)    ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      %
+         0-1000      :,      2637   0.26,      1119   0.11,     66931   6.69,      1253   0.13,     32940   3.29,      1595   0.16,      2610   0.26,      1143   0.11,      2518   0.25,       917   0.09,      2636   0.26,       912   0.09,      2518   0.25,       954   0.10,      2354   0.24,       999   0.10
+      1000-2000      :,       225   0.02,        74   0.01,     72467   7.25,        36   0.00,     30426   3.04,       529   0.05,       122   0.01,        37   0.00,        53   0.01,        21   0.00,       209   0.02,        61   0.01,       113   0.01,        82   0.01,        94   0.01,        37   0.00
+      2000-3000      :,       133   0.01,        61   0.01,     71664   7.17,        36   0.00,     29767   2.98,       563   0.06,        78   0.01,        26   0.00,        37   0.00,        69   0.01,        39   0.00,        33   0.00,        52   0.01,        35   0.00,        36   0.00,        40   0.00
+      3000-4000      :,       427   0.04,       107   0.01,     72830   7.28,       152   0.02,     30477   3.05,       730   0.07,       561   0.06,       148   0.01,       395   0.04,       172   0.02,       457   0.05,       129   0.01,       400   0.04,       137   0.01,       427   0.04,       141   0.01
+      4000-5000      :,       169   0.02,        61   0.01,     70040   7.00,        34   0.00,     27788   2.78,       510   0.05,       122   0.01,        44   0.00,       118   0.01,        27   0.00,        54   0.01,        25   0.00,        63   0.01,        32   0.00,        74   0.01,        26   0.00
+      5000-6000      :,       165   0.02,        63   0.01,     69684   6.97,        30   0.00,     26516   2.65,       504   0.05,        69   0.01,        19   0.00,        27   0.00,        32   0.00,        41   0.00,        29   0.00,        55   0.01,        32   0.00,        35   0.00,        72   0.01
+      6000-7000      :,       289   0.03,        89   0.01,     70041   7.00,       130   0.01,     27939   2.79,       628   0.06,       278   0.03,       113   0.01,        73   0.01,        32   0.00,        89   0.01,       120   0.01,       126   0.01,        57   0.01,       311   0.03,       122   0.01
+      7000-8000      :,       160   0.02,        85   0.01,     70274   7.03,        42   0.00,     27583   2.76,       786   0.08,       188   0.02,        78   0.01,       112   0.01,        76   0.01,       131   0.01,        49   0.00,       135   0.01,        27   0.00,       157   0.02,        46   0.00
+      8000-9000      :,       474   0.05,       159   0.02,     64051   6.41,       160   0.02,     27204   2.72,       606   0.06,       495   0.05,        34   0.00,       478   0.05,       429   0.04,       729   0.07,        85   0.01,       910   0.09,       160   0.02,       573   0.06,       126   0.01
+      9000-10000     :,       204   0.02,       129   0.01,     69366   6.94,        32   0.00,     27161   2.72,       531   0.05,       210   0.02,        91   0.01,       172   0.02,        68   0.01,       144   0.01,        43   0.00,       122   0.01,        91   0.01,       102   0.01,        63   0.01
+     10000-11000     :,       228   0.02,        61   0.01,     69866   6.99,        60   0.01,     26334   2.63,       504   0.05,       137   0.01,        67   0.01,        96   0.01,        39   0.00,        97   0.01,        45   0.00,       102   0.01,        37   0.00,        66   0.01,        85   0.01
+     11000-11436     :,       180   0.04,        37   0.01,     29456   6.76,       239   0.05,     13847   3.18,       309   0.07,       270   0.06,        74   0.02,       116   0.03,        30   0.01,        73   0.02,        20   0.00,        71   0.02,        30   0.01,        89   0.02,        52   0.01
+
+--------------------------
+Interrupt Info
+
+--------------------------
+CPU Usage Summing By Module For the Whole Trace
+
+CPU Usage from 0 us to 11435658 us:
+
+     CPU 0 Usage,      CPU 1 Usage,      CPU 2 Usage,      CPU 3 Usage,      CPU 4 Usage,      CPU 5 Usage,      CPU 6 Usage,      CPU 7 Usage,      CPU 8 Usage,      CPU 9 Usage,      CPU 10 Usage,      CPU 11 Usage,      CPU 12 Usage,      CPU 13 Usage,      CPU 14 Usage,      CPU 15 Usage,
+     usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %,      usec      %, Module
+        0   0.00,         0   0.00,         0   0.00,         0   0.00,     12804   0.11,      5988   0.05,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, Wdf01000.sys
+        0   0.00,         0   0.00,    748202   6.54,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00,         0   0.00, dxgkrnl.sys
+     1264   0.01,       449   0.00,      1168   0.01,       540   0.00,      1289   0.01,       490   0.00,      1270   0.01,       483   0.00,      1165   0.01,       462   0.00,      1237   0.01,       431   0.00,      1257   0.01,       403   0.00,      1187   0.01,       445   0.00, storport.sys
+
+Total = 86126
+Elapsed Time, >        0 usecs AND <=        1 usecs,  12365, or  14.36%
+Elapsed Time, >        1 usecs AND <=        2 usecs,  11976, or  13.91%
+Elapsed Time, >        2 usecs AND <=        4 usecs,   2323, or   2.70%
+Elapsed Time, >        4 usecs AND <=        8 usecs,  11419, or  13.26%
+Elapsed Time, >        8 usecs AND <=       16 usecs,  42672, or  49.55%
+Elapsed Time, >       16 usecs AND <=       32 usecs,   2214, or   2.57%
+Elapsed Time, >       32 usecs AND <=       64 usecs,   3130, or   3.63%
+Elapsed Time, >       64 usecs AND <=      128 usecs,     27, or   0.03%
+Total,                                                 86126
+
+Total = 15339 for module Wdf01000.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,   7344, or  47.88%
+Elapsed Time, >        1 usecs AND <=        2 usecs,   6343, or  41.35%
+Elapsed Time, >        2 usecs AND <=        4 usecs,   1630, or  10.63%
+Elapsed Time, >        4 usecs AND <=        8 usecs,     18, or   0.12%
+Elapsed Time, >        8 usecs AND <=       16 usecs,      0, or   0.00%
+Elapsed Time, >       16 usecs AND <=       32 usecs,      3, or   0.02%
+Elapsed Time, >       32 usecs AND <=       64 usecs,      1, or   0.01%
+Total,                                                 15339
+
+Total = 59480 for module dxgkrnl.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,      0, or   0.00%
+Elapsed Time, >        1 usecs AND <=        2 usecs,      0, or   0.00%
+Elapsed Time, >        2 usecs AND <=        4 usecs,     47, or   0.08%
+Elapsed Time, >        4 usecs AND <=        8 usecs,  11397, or  19.16%
+Elapsed Time, >        8 usecs AND <=       16 usecs,  42672, or  71.74%
+Elapsed Time, >       16 usecs AND <=       32 usecs,   2210, or   3.72%
+Elapsed Time, >       32 usecs AND <=       64 usecs,   3127, or   5.26%
+Elapsed Time, >       64 usecs AND <=      128 usecs,     27, or   0.05%
+Total,                                                 59480
+
+Total = 11307 for module storport.sys
+Elapsed Time, >        0 usecs AND <=        1 usecs,   5021, or  44.41%
+Elapsed Time, >        1 usecs AND <=        2 usecs,   5633, or  49.82%
+Elapsed Time, >        2 usecs AND <=        4 usecs,    646, or   5.71%
+Elapsed Time, >        4 usecs AND <=        8 usecs,      4, or   0.04%
+Elapsed Time, >        8 usecs AND <=       16 usecs,      0, or   0.00%
+Elapsed Time, >       16 usecs AND <=       32 usecs,      1, or   0.01%
+Elapsed Time, >       32 usecs AND <=       64 usecs,      2, or   0.02%
+Total,                                                 11307
+
+All Module =  86126,  Total = 86126,   EQUAL
+
+--------------------------
+Usage From 0 ms to 11436 ms, Summing In 1 second intervals. Intervals=12
+
+                       ,      CPU 0 Usage ,      CPU 1 Usage ,      CPU 2 Usage ,      CPU 3 Usage ,      CPU 4 Usage ,      CPU 5 Usage ,      CPU 6 Usage ,      CPU 7 Usage ,      CPU 8 Usage ,      CPU 9 Usage ,      CPU 10 Usage ,      CPU 11 Usage ,      CPU 12 Usage ,      CPU 13 Usage ,      CPU 14 Usage ,      CPU 15 Usage
+Start (ms) End (ms)    ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      % ,    (usec)      %
+         0-1000      :,       819   0.08,       326   0.03,     64579   6.46,       351   0.04,      1960   0.20,       846   0.08,       761   0.08,       333   0.03,       779   0.08,       263   0.03,       759   0.08,       315   0.03,       767   0.08,       275   0.03,       710   0.07,       302   0.03
+      1000-2000      :,        20   0.00,         6   0.00,     67715   6.77,         3   0.00,      1239   0.12,       497   0.05,        19   0.00,         0   0.00,         8   0.00,         0   0.00,        55   0.01,        12   0.00,        21   0.00,        10   0.00,        22   0.00,         3   0.00
+      2000-3000      :,         2   0.00,         0   0.00,     66990   6.70,         2   0.00,      1207   0.12,       511   0.05,         2   0.00,         0   0.00,         2   0.00,         6   0.00,         1   0.00,         3   0.00,         5   0.00,         3   0.00,         3   0.00,         3   0.00
+      3000-4000      :,        97   0.01,        16   0.00,     67153   6.72,        36   0.00,      1300   0.13,       586   0.06,       132   0.01,        35   0.00,       103   0.01,        42   0.00,       120   0.01,        29   0.00,       101   0.01,        33   0.00,       107   0.01,        36   0.00
+      4000-5000      :,        22   0.00,         4   0.00,     65173   6.52,         6   0.00,      1092   0.11,       481   0.05,        17   0.00,        12   0.00,        30   0.00,         5   0.00,        10   0.00,         4   0.00,        15   0.00,         4   0.00,        15   0.00,         4   0.00
+      5000-6000      :,        11   0.00,         5   0.00,     65420   6.54,         5   0.00,      1047   0.10,       488   0.05,         4   0.00,         2   0.00,         0   0.00,         0   0.00,         0   0.00,         2   0.00,         7   0.00,         3   0.00,         2   0.00,         8   0.00
+      6000-7000      :,        67   0.01,        16   0.00,     65723   6.57,        23   0.00,      1139   0.11,       563   0.06,        66   0.01,        28   0.00,        14   0.00,         6   0.00,        16   0.00,        26   0.00,        23   0.00,        12   0.00,        88   0.01,        21   0.00
+      7000-8000      :,        24   0.00,        15   0.00,     65055   6.51,         6   0.00,      1079   0.11,       757   0.08,        23   0.00,        12   0.00,        28   0.00,         9   0.00,        32   0.00,         9   0.00,        22   0.00,         0   0.00,        41   0.00,        11   0.00
+      8000-9000      :,        97   0.01,        30   0.00,     60943   6.09,        37   0.00,      1138   0.11,       528   0.05,       115   0.01,         7   0.00,       119   0.01,       109   0.01,       187   0.02,        18   0.00,       225   0.02,        38   0.00,       142   0.01,        29   0.00
+      9000-10000     :,        36   0.00,        25   0.00,     65705   6.57,         4   0.00,      1128   0.11,       487   0.05,        41   0.00,        21   0.00,        31   0.00,        12   0.00,        25   0.00,         4   0.00,        34   0.00,        18   0.00,        22   0.00,        11   0.00
+     10000-11000     :,        19   0.00,         0   0.00,     65972   6.60,         3   0.00,      1093   0.11,       479   0.05,        18   0.00,        12   0.00,        15   0.00,         3   0.00,        11   0.00,         4   0.00,        18   0.00,         0   0.00,        11   0.00,         5   0.00
+     11000-11436     :,        49   0.01,         8   0.00,     28944   6.64,        65   0.02,       670   0.15,       256   0.06,        71   0.02,        22   0.01,        35   0.01,         7   0.00,        22   0.01,         5   0.00,        20   0.00,         8   0.00,        24   0.01,        12   0.00
+
+
+Distribution of number of 2000 ms intervals w.r.t. DPC/ISR usage:
+
+                ,                      CPU 0,                      CPU 1,                      CPU 2,                      CPU 3,                      CPU 4,                      CPU 5,                      CPU 6,                      CPU 7,                      CPU 8,                      CPU 9,                      CPU 10,                      CPU 11,                      CPU 12,                      CPU 13,                      CPU 14,                      CPU 15
+ DPC/ISR Usage %,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined,      DPC      ISR Combined
+>=  0 AND <=   1,        6,        6,        6,        6,        6,        6,        0,        0,        0,        6,        6,        6,        0,        6,        0,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6
+>   1 AND <=   5,        0,        0,        0,        0,        0,        0,        1,        1,        0,        0,        0,        0,        6,        0,        6,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+>   5 AND <=  10,        0,        0,        0,        0,        0,        0,        5,        5,        1,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+>  10 AND <=  20,        0,        0,        0,        0,        0,        0,        0,        0,        5,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+>  20 AND <=  40,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+>  40 AND <=  60,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+>  60 AND <=  80,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+>  80 AND <= 100,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0,        0
+---
+Total:          ,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6,        6
