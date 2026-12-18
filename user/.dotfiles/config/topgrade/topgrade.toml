@@ -42,4 +42,3 @@ quiet = true
 
 [commands]
 "uv pip global upgrade" = '. "$env:USERPROFILE\.venv\Scripts\Activate.ps1"; uv pip freeze | ForEach-Object { ($_ -split "==")[0] } | uv pip install -U -r -'
-"claude tweaks (lcc + tweakcc)" = 'pwsh -nop -f "$env:USERPROFILE\project\Win\Scripts\Sync-ClaudeTweaks.ps1"'

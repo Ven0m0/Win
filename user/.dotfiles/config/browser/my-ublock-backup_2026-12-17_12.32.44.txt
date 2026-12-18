@@ -1,6 +1,6 @@
 {
-  "timeStamp": 1796299219507,
-  "version": "1.77.0",
+  "timeStamp": 1797507164108,
+  "version": "1.77.4",
   "userSettings": {
     "advancedUserEnabled": true,
     "externalLists": "https://filters.adtidy.org/android/filters/122_optimized.txt\nhttps://filters.adtidy.org/android/filters/17_optimized.txt\nhttps://filters.adtidy.org/android/filters/18_optimized.txt\nhttps://filters.adtidy.org/android/filters/239_optimized.txt\nhttps://filters.adtidy.org/android/filters/257_optimized.txt\nhttps://filters.adtidy.org/android/filters/6_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/101_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/118_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/14_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/201_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/207_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/251_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/2_optimized.txt\nhttps://filters.adtidy.org/extension/ublock/filters/3_optimized.txt\nhttps://gitflic.ru/project/magnolia1234/bypass-paywalls-clean-filters/blob/raw?file=bpc-paywall-filter.txt\nhttps://raw.githubusercontent.com/AdguardTeam/FiltersRegistry/refs/heads/master/platforms/android/filters/257_optimized.txt\nhttps://raw.githubusercontent.com/DandelionSprout/adfilt/master/BrowseWebsitesWithoutLoggingIn.txt\nhttps://raw.githubusercontent.com/DandelionSprout/adfilt/master/ClearURLs for uBo/clear_urls_uboified.txt\nhttps://raw.githubusercontent.com/yokoffing/filterlists/main/block_third_party_fonts.txt",
@@ -67,7 +67,9 @@
     "appeals.cubecraft.net",
     "checkout.tebex.io",
     "claude.ai",
+    "click.discord.com",
     "cosmetica.cc",
+    "fortnitetracker.com",
     "infinitycalculator.com",
     "links.lootlabs.gg",
     "medal.tv",
@@ -75,7 +77,8 @@
     "pay.tebex.io",
     "profile.indeed.com",
     "signup.live.com",
-    "soundiiz.com"
+    "soundiiz.com",
+    "www.epicgames.com"
   ],
   "dynamicFilteringString": "behind-the-scene * * noop\nbehind-the-scene * inline-script noop\nbehind-the-scene * 1p-script noop\nbehind-the-scene * 3p-script noop\nbehind-the-scene * 3p-frame noop\nbehind-the-scene * image noop\nbehind-the-scene * 3p noop",
   "urlFilteringString": "",
@@ -110,8 +113,29 @@
     "",
     "! 2026-11-26 soundcloud.com: allow DataDome device check (EasyPrivacy ||datadome.co^$3p blocks it after CNAME uncloak), uAssets#33174",
     "@@||dwt.soundcloud.com.first-party-js.datadome.co^$script,xhr,domain=soundcloud.com",
+    "@@||dwt.soundcloud.com^$script,xhr,domain=soundcloud.com",
     "",
     "! Nov 28, 2026 https://www.twitch.tv",
-    "www.twitch.tv##.bohlnR.InjectLayout-sc-1i43xsx-0 > .jRpFkX.ScCoreButton-sc-ocjdkq-0 > .bfhate.ScCoreButtonLabel-sc-s7h2b7-0"
+    "www.twitch.tv##.bohlnR.InjectLayout-sc-1i43xsx-0 > .jRpFkX.ScCoreButton-sc-ocjdkq-0 > .bfhate.ScCoreButtonLabel-sc-s7h2b7-0",
+    "",
+    "! Dec 8, 2026 https://soundcloud.com",
+    "soundcloud.com##.header__creatorUpsell.header__link.sc-link.creatorSubscriptionsButton",
+    "soundcloud.com##.header__fanUpsell.header__link",
+    "",
+    "! Dec 14, 2026 https://x.com",
+    "x.com##.py-4.px-5.gap-2\\.5.items-start.flex-col.flex",
+    "x.com##section.has-\\[\\[data-sidebar-fill\\]\\]\\:flex-col.has-\\[\\[data-sidebar-fill\\]\\]\\:flex-1.has-\\[\\[data-sidebar-fill\\]\\]\\:min-h-0.has-\\[\\[data-sidebar-fill\\]\\]\\:flex.to-black\\/4.via-70\\%.via-transparent.from-30\\%.from-white\\/6.bg-origin-border.bg-linear-to-br.bg-primary.border-fg-alpha-06.border.rounded-2xl.overflow-hidden:nth-of-type(1)",
+    "x.com###base-ui-_R_7nd5e9kp2ql56_",
+    "",
+    "! Dec 15, 2026 https://osirion.gg",
+    "osirion.gg##.min-\\[1500px\\]\\:block.no-underline.text-zinc-500.tracking-\\[0\\.18em\\].uppercase.font-medium.text-\\[11px\\].whitespace-nowrap.flex-shrink-0.hidden",
+    "osirion.gg##.opacity-100.duration-200.transition-opacity.w-full.max-h-\\[100px\\].h-\\[100px\\].overflow-hidden",
+    "osirion.gg##.bg-white.xl\\:block.rounded-sm.overflow-hidden.max-w-\\[720px\\].min-w-\\[420px\\].h-\\[100px\\].hidden.relative",
+    "osirion.gg##div.shadow-lg.text-zinc-300.p-6.bg-zinc-800.rounded-lg.card:nth-of-type(4)",
+    "",
+    "! Dec 17, 2026 https://soundcloud.com",
+    "soundcloud.com##.header__button.sc-button-medium.sc-button.header__creatorUpsell.creatorSubscriptionsButton",
+    "||soundcloud.com/n/embeds/credit-tracker?crossfade=true&embedded=module&webi_embed_id=19a12b37-3541-4936-a6fc-f03b6dad63f8&theme=dark$subdocument",
+    "soundcloud.com##.creatorBadge__container"
   ]
 }
