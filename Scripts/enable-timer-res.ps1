@@ -1,19 +1,21 @@
 ﻿#Requires -Version 5.1
 #Requires -RunAsAdministrator
-# This script enables global timer resolution and sets up a scheduled task to persist the timer resolution on logon
+# This script enables global timer resolution and sets up a scheduled task to persist the timer resolution on logon.
+# The task runs this same script with -Hold: a PowerShell loop keeps the resolution requested (no extra binary).
+[CmdletBinding()]
+param(
+    # Internal: used by the scheduled task to hold -Resolution for the whole session.
+    [switch]$Hold,
+    # Internal: resolution to hold, in 100ns units (only read with -Hold).
+    [ValidateRange(5000, 156250)]
+    [uint32]$Resolution = 5040  # fallback default (0.504ms); overridden by Select-OptimalResolution at runtime
+)
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-# Import shared helpers
-. "$PSScriptRoot\Common.ps1"
-
 # Configuration
-$ExePath = "$env:SystemDrive\SetTimerResolution.exe"
-$DownloadUrl = "https://github.com/valleyofdoom/TimerResolution/releases/download/" + `
-    "SetTimerResolution-v1.0.0/SetTimerResolution.exe"
 $TaskName = "SetTimerResolution-AutoStart"
-$Resolution = 5040  # fallback default (0.504ms); overridden by Select-OptimalResolution at runtime
 $ResolutionMinHns = 5000  # 0.5ms in 100ns units
 $ResolutionMaxHns = 5980  # 0.598ms cap — strictly under 0.6ms
 $BenchmarkSamples = 20    # samples per resolution value
@@ -29,6 +31,23 @@ public class NtTimer {
     public static extern int NtQueryTimerResolution(out uint MinimumResolution, out uint MaximumResolution, out uint CurrentResolution);
 }
 '@
+
+# Hold mode (run by the scheduled task). The request lives only as long as this process, hence the loop.
+if ($Hold) {
+    $cur = [uint32]0
+    # Stopping the task kills the conhost wrapper, not this process; exit when the parent is gone.
+    $parentId = (Get-CimInstance -ClassName Win32_Process -Filter "ProcessId=$PID").ParentProcessId
+    while ($true) {
+        $null = [NtTimer]::NtSetTimerResolution($Resolution, $true, [ref]$cur)  # re-asserted hourly
+        foreach ($tick in 1..120) {
+            Start-Sleep -Seconds 30
+            if (-not (Get-Process -Id $parentId -ErrorAction SilentlyContinue)) { return }
+        }
+    }
+}
+
+# Import shared helpers (after the hold block so the task's long-lived process stays minimal)
+. "$PSScriptRoot\Common.ps1"
 
 function Write-StatusMessage {
     [CmdletBinding()]
@@ -96,6 +115,15 @@ function Select-OptimalResolution {
         [uint32]$MaxHns = $ResolutionMaxHns,
         [uint32]$Step = 20  # 0.002ms granularity
     )
+    # Another holder at a finer resolution makes every candidate measure the same, so the sweep is noise.
+    [uint32]$coarsest = 0; [uint32]$finest = 0; [uint32]$active = 0
+    $null = [NtTimer]::NtQueryTimerResolution([ref]$coarsest, [ref]$finest, [ref]$active)
+    if ($active -gt 0 -and $active -lt $MinHns) {
+        throw ("Another process already holds {0}ms (finer than {1}ms). Stop it (e.g. the " -f
+            ($active / 10000.0), ($MinHns / 10000.0)) +
+            "'timer-resolution-utility-holder' task) and re-run to benchmark."
+    }
+
     $count = [Math]::Floor(($MaxHns - $MinHns) / $Step) + 1
     Write-StatusMessage "Measuring $count resolution values ($($MinHns/10000.0)ms - $($MaxHns/10000.0)ms, step 0.002ms)..." "Info"
 
@@ -113,31 +141,6 @@ function Select-OptimalResolution {
     Write-StatusMessage ("Optimal resolution: {0} ({1}ms)  mean={2}ms  stddev={3}ms" -f `
             $best.Resolution, $best.ResolutionMs, $best.MeanMs, $best.StdDevMs) "Success"
     return [uint32]$best.Resolution
-}
-
-# Downloads SetTimerResolution.exe if not already present.
-function Get-TimerResolutionExe {
-    Write-StatusMessage "Checking for SetTimerResolution.exe at $ExePath..." "Info"
-    if (Test-Path $ExePath) {
-        Write-StatusMessage "SetTimerResolution.exe already exists at $ExePath" "Success"
-        return $true
-    }
-
-    Write-StatusMessage "SetTimerResolution.exe not found. Downloading from GitHub..." "Warning"
-    try {
-        Get-FileFromWeb -URL $DownloadUrl -File $ExePath
-        if (Test-Path $ExePath) {
-            Write-StatusMessage "SetTimerResolution.exe downloaded successfully to $ExePath" "Success"
-            return $true
-        }
-        else {
-            throw "Download completed but file not found"
-        }
-    }
-    catch {
-        Write-StatusMessage "Failed to download SetTimerResolution.exe: $($_.Exception.Message)" "Error"
-        return $false
-    }
 }
 
 function Set-TimerResolutionTask {
@@ -161,7 +164,10 @@ function Set-TimerResolutionTask {
     Write-StatusMessage "Creating scheduled task '$TaskName'..." "Info"
 
     try {
-        $action = New-ScheduledTaskAction -Execute $ExePath -Argument "--resolution $Resolution --no-console"
+        $holdArgs = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Hold -Resolution $Resolution"
+        # conhost --headless: no window and no console tab, whatever the default terminal is
+        $action = New-ScheduledTaskAction -Execute "$env:SystemRoot\System32\conhost.exe" `
+            -Argument "--headless powershell.exe $holdArgs"
         $trigger = New-ScheduledTaskTrigger -AtLogOn
         $settings = New-ScheduledTaskSettingsSet `
             -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
@@ -172,7 +178,7 @@ function Set-TimerResolutionTask {
         Write-StatusMessage "Scheduled task '$TaskName' created successfully" "Success"
         Write-StatusMessage "Task will run at: At Logon" "Info"
         Write-StatusMessage ("Timer resolution: {0}ms ({1} * 100ns)" -f ($Resolution / 10000.0), $Resolution) "Info"
-        Write-StatusMessage "Executable path: $ExePath" "Info"
+        Write-StatusMessage "Holder script: $PSCommandPath" "Info"
         return $true
     }
     catch {
@@ -206,18 +212,13 @@ function Start-TimerResolutionNow {
     }
 
     try {
-        $runningProcess = Get-Process -Name "SetTimerResolution" -ErrorAction SilentlyContinue
-        if ($runningProcess) {
-            Write-StatusMessage "SetTimerResolution already running (PID: $($runningProcess.Id))" "Success"
-            return $true
-        }
-        $process = Start-Process -FilePath $ExePath `
-            -ArgumentList "--resolution $Resolution --no-console" -WindowStyle Hidden -PassThru
-        Write-StatusMessage "SetTimerResolution started directly (PID: $($process.Id))" "Success"
+        $process = Start-Process -FilePath powershell.exe -WindowStyle Hidden -PassThru -ArgumentList (
+            "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`" -Hold -Resolution $Resolution")
+        Write-StatusMessage "Holder started directly (PID: $($process.Id))" "Success"
         return $true
     }
     catch {
-        Write-StatusMessage "Failed to start SetTimerResolution: $($_.Exception.Message)" "Error"
+        Write-StatusMessage "Failed to start the holder: $($_.Exception.Message)" "Error"
         return $false
     }
 }
@@ -261,13 +262,9 @@ function Get-TimerResolutionStatus {
         Write-StatusMessage "Global Timer Resolution: Unable to check registry" "Warning"
     }
 
-    $runningProcess = Get-Process -Name "SetTimerResolution" -ErrorAction SilentlyContinue
-    if ($runningProcess) {
-        Write-StatusMessage "SetTimerResolution process: RUNNING (PID: $($runningProcess.Id))" "Success"
-    }
-    else {
-        Write-StatusMessage "SetTimerResolution process: Not running" "Warning"
-    }
+    [uint32]$coarsest = 0; [uint32]$finest = 0; [uint32]$active = 0
+    $null = [NtTimer]::NtQueryTimerResolution([ref]$coarsest, [ref]$finest, [ref]$active)
+    Write-StatusMessage ("Current system timer resolution: {0}ms" -f ($active / 10000.0)) "Info"
 
     $task = Get-ScheduledTask -TaskName $TaskName -ErrorAction SilentlyContinue
     if ($task) {
@@ -312,28 +309,21 @@ catch {
     Write-StatusMessage "Failed to configure registry: $($_.Exception.Message)" "Error"
 }
 
-# Step 3: Download/verify SetTimerResolution.exe
+# Step 3: Setup scheduled task (runs this script with -Hold)
 Write-StatusMessage "" "Info"
-Write-StatusMessage "Step 3: Checking/Downloading SetTimerResolution.exe..." "Info"
-if (-not (Get-TimerResolutionExe)) {
-    exit 1
-}
-
-# Step 4: Setup scheduled task
-Write-StatusMessage "" "Info"
-Write-StatusMessage "Step 4: Setting up scheduled task for autostart..." "Info"
+Write-StatusMessage "Step 3: Setting up scheduled task for autostart..." "Info"
 if (-not (Set-TimerResolutionTask -Force)) {
     exit 1
 }
 
-# Step 5: Start timer resolution now
+# Step 4: Start timer resolution now
 Write-StatusMessage "" "Info"
-Write-StatusMessage "Step 5: Starting timer resolution now..." "Info"
+Write-StatusMessage "Step 4: Starting timer resolution now..." "Info"
 Start-TimerResolutionNow | Out-Null
 
-# Step 6: Check status
+# Step 5: Check status
 Get-TimerResolutionStatus
 
 Write-StatusMessage "" "Info"
 Write-StatusMessage ("Setup complete! Timer resolution ({0}ms / {1} * 100ns) will be applied at every logon." -f ($Resolution / 10000.0), $Resolution) "Success"
-Write-StatusMessage "Executable location: $ExePath" "Info"
+Write-StatusMessage "Holder script (keep it at this path): $PSCommandPath" "Info"

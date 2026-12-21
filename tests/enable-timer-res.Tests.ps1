@@ -41,7 +41,6 @@ Describe "enable-timer-res.ps1" {
         Mock Get-Process { $null }
         Mock Write-Host { }
         Mock Write-ColorOutput { }
-        Mock Get-FileFromWeb { }
     }
 
     Context "Set-GlobalTimerResolutionKey" {
@@ -89,35 +88,6 @@ Describe "enable-timer-res.ps1" {
         It "Formats Error status with [ERROR] prefix" {
             Write-StatusMessage "error test" "Error"
             Should -Invoke Write-ColorOutput -ParameterFilter { $Object -match '\[ERROR\]' } -Scope It
-        }
-    }
-
-    Context "Get-TimerResolutionExe — file already present" -Skip:(-not $IsAdmin) {
-        It "Returns true and skips download when exe exists" {
-            Mock Test-Path { $true } -ParameterFilter { $Path -like '*SetTimerResolution.exe' }
-            $result = Get-TimerResolutionExe
-            $result | Should -BeTrue
-            Should -Not -Invoke Get-FileFromWeb
-        }
-    }
-
-    Context "Get-TimerResolutionExe — file missing" -Skip:(-not $IsAdmin) {
-        It "Calls Get-FileFromWeb when exe is not present" {
-            Mock Test-Path { $false } -ParameterFilter { $Path -like '*SetTimerResolution.exe' }
-            Mock Get-FileFromWeb {
-                # Simulate successful download by making file appear
-                Mock Test-Path { $true } -ParameterFilter { $Path -like '*SetTimerResolution.exe' }
-            }
-            $result = Get-TimerResolutionExe
-            Should -Invoke Get-FileFromWeb -Times 1 -Scope It
-            $result | Should -BeTrue
-        }
-
-        It "Returns false when download fails" {
-            Mock Test-Path { $false }
-            Mock Get-FileFromWeb { throw 'network error' }
-            $result = Get-TimerResolutionExe
-            $result | Should -BeFalse
         }
     }
 
