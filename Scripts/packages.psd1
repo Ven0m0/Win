@@ -35,6 +35,7 @@
         'Microsoft.VCLibs.Desktop.14'
         'Microsoft.WindowsAppRuntime.2'
         'Microsoft.GameInput'
+        'CreativeTechnology.OpenAL'
     )
 
     # ---------------------------------------------------------------------------
@@ -50,6 +51,7 @@
         'Oven-sh.Bun'
         'DenoLand.Deno'
         'SQLite.SQLite'
+        'GoLang.Go'
     )
 
     # ---------------------------------------------------------------------------
@@ -84,6 +86,9 @@
         'marlocarlo.psmux'
         'gerardog.gsudo'
         'yt-dlp.yt-dlp'
+        'dandavison.delta'
+        'Gitleaks.Gitleaks'
+        'FelixZeller.markdown-oxide'
     )
 
     # ---------------------------------------------------------------------------
@@ -99,7 +104,16 @@
         'HandBrake.HandBrake'
         'Gyan.FFmpeg'
         'CodeF0x.ffzap'
+        'Audacity.Audacity'
+        'shinchiro.mpv'
+        'ch.LosslessCut'
         # Image / graphics
+        'GIMP.GIMP'
+        'XnSoft.XnViewMP'
+        'ImageMagick.ImageMagick'
+        'OptiPNG.OptiPNG'
+        'Shssoichiro.Oxipng'
+        'Nikkho.FileOptimizer'
         'tannerhelland.PhotoDemon'
         'Greenshot.Greenshot'
         'XnSoft.XnConvert'
@@ -115,7 +129,10 @@
         # Browsers / launchers
         # 'Ablaze.Floorp'
         'ImputNet.Helium'
+        'Google.Chrome'
         # Gaming
+        'Blizzard.BattleNet'
+        'Intel.PresentMon.Console'
         'Valve.Steam'
         'EpicGames.EpicGamesLauncher'
         'PrismLauncher.PrismLauncher'
@@ -146,6 +163,9 @@
         'Wagnardsoft.DisplayDriverUninstaller'
         #'Nvidia.PhysX'
         'REALiX.HWiNFO'
+        'ToastyX.CustomResolutionUtility'
+        'dorssel.usbipd-win'
+        'desowin.USBPcap'
         # 'Intel.IntelExtremeTuningUtility'
         'Ventoy.Ventoy'
         # 'Rufus.Rufus'
@@ -172,12 +192,17 @@
         'ShareX.ShareX'
         'afkarxyz.SpotiFLAC'
         'yt-dlp.FFmpeg'
-        'Gyan.FFmpeg'
         'Recol.DLSSUpdater'
         # Windows tooling (added)
         'Microsoft.WindowsADK'
         'Microsoft.WindowsADK.WinPEAddon'
         'Microsoft.OSCDIMG'
+        # Debug / RE
+        'Microsoft.WinDbg'
+        'x64dbg.x64dbg'
+        'WiresharkFoundation.Wireshark'
+        # Terminal
+        'Alacritty.Alacritty'
     )
 
     # ---------------------------------------------------------------------------
@@ -188,6 +213,7 @@
         'java'
         'versions'
         @{ Name = 'ven0m0'; Url = 'https://github.com/Ven0m0/scoop-bucket' }
+        @{ Name = 'rustcord'; Url = 'https://github.com/VRonGitHub/RustCord' }
     )
 
     # graalvm-oracle-jdk-ea is Oracle GraalVM (GraalVM Free Terms and Conditions license,
@@ -207,6 +233,18 @@
         'lessmsi'
         'innounp'
         'dark'
+        'binutils'
+        'cutter'
+        'versions/dotnet-sdk-lts'
+        'dust'
+        'ven0m0/eglv2'
+        'ghidra'
+        'glow'
+        'ven0m0/gmk-driver'
+        'jdtls'
+        'rustcord/rustcord'
+        'java/temurin25-jdk'
+        'wabt'
     )
 
     # ---------------------------------------------------------------------------
@@ -232,6 +270,11 @@
         'typescript-language-server'
         'yaml-language-server'
         '@googleworkspace/cli'
+        'bash-language-server'
+        'dockerfile-language-server-nodejs'
+        'vercel'
+        'rea-agents'
+        '@santifer/career-ops'
     )
 
     # ---------------------------------------------------------------------------
@@ -255,6 +298,16 @@
         'cargo-update'
         'cargo-edit'
         'agnix-cli'
+        'cargo-audit'
+        'cargo-bloat'
+        'cargo-crap'
+        'cargo-llvm-cov'
+        'cargo-machete'
+        'cargo-outdated'
+        'cargo-udeps'
+        'mc-repack'
+        'tauri-cli'
+        @{ Name = 'gmk-linux'; Git = 'https://github.com/Ven0m0/gmk-linux' }
         @{ Name = 'rtk'; Git = 'https://github.com/rtk-ai/rtk' }
     )
 
@@ -265,6 +318,7 @@
         'Pester'
         'PSIni'
         'PSScriptAnalyzer'
+        'Indented.ScriptAnalyzerRules'
         'PSWindowsUpdate'
         'Terminal-Icons'
         'Microsoft.WinGet.Client'
