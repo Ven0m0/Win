@@ -228,6 +228,10 @@ $script:CleanmgrUnattendedExclude = @(
   'Windows ESD installation files'
 )
 
+# Never selected, unattended or from the GUI: cleanmgr deleted the kernel crash dumps (2026-12-02, 12-15)
+# before they could be analysed.
+$script:CleanmgrNeverSelect = @('System error memory dump files')
+
 function Set-CleanmgrSelection {
   <#
   .SYNOPSIS
@@ -252,7 +256,7 @@ function Set-CleanmgrSelection {
   foreach ($name in $names) {
     Remove-RegistryValue -Path "$key\$name" -Name $flag
     if ($Include -and ($name -notin $Include)) { continue }
-    if ($name -in $Exclude) { continue }
+    if (($name -in $Exclude) -or ($name -in $script:CleanmgrNeverSelect)) { continue }
     Set-RegistryValue -Path "$key\$name" -Name $flag -Type 'REG_DWORD' -Data '2'
     $selected.Add($name)
   }

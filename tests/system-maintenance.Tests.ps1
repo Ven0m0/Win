@@ -182,6 +182,18 @@ Describe "Set-CleanmgrSelection" {
         Should -Invoke Remove-RegistryValue -Times 3 -Exactly -ParameterFilter { $Name -eq 'StateFlags0069' }
         Should -Invoke Set-RegistryValue -Times 1 -Exactly
     }
+
+    It "Should never select the crash dump handler, even when asked or when selecting everything" {
+        Mock Get-ChildItem {
+            'Update Cleanup', 'System error memory dump files' | ForEach-Object {
+                [pscustomobject]@{ PSChildName = $_ }
+            }
+        }
+
+        (Set-CleanmgrSelection -Id 69) | Should -Be @('Update Cleanup')
+        (Set-CleanmgrSelection -Id 70 -Include 'System error memory dump files') | Should -BeNullOrEmpty
+        Should -Invoke Set-RegistryValue -Times 0 -Exactly -ParameterFilter { $Path -like '*memory dump*' }
+    }
 }
 
 Describe "Start-UltimateDiskCleanup" {

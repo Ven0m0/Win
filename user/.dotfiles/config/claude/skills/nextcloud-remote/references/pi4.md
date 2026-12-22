@@ -1,6 +1,6 @@
 # pi4 Nextcloud server - host facts
 
-Verified 2026-11-04. Re-verify with SKILL.md section 1 when anything looks off.
+Verified 2026-11-22. Re-verify with SKILL.md section 1 when anything looks off.
 Full history: vault `Projects/pi4-nextcloud-server.md`.
 
 ## Host and stack
@@ -9,7 +9,8 @@ Full history: vault `Projects/pi4-nextcloud-server.md`.
   `sudo -n` works.
 - OS: DietPi / Debian 13 (trixie), arm64. No SFTP subsystem, so `scp` fails - use
   `ssh pi4 'cat > path' < local`.
-- Nextcloud 35.0.2 (seen 2026-11-03; 35.0.1 on 2026-10-13; DietPi 10.8.0, PHP 8.4.27 since 2026-11-03) at `/var/www/nextcloud`, data dir `/mnt/nextcloud-ssd`, log at
+- Nextcloud 35.0.4 (2026-12-11; 35.0.3 on 2026-11-22; DietPi 10.8.0, PHP 8.4.28; kernel 6.18.65 since
+  the 2026-12-11 reboot) at `/var/www/nextcloud`, data dir `/mnt/nextcloud-ssd`, log at
   `/mnt/nextcloud-ssd/nextcloud.log` (logfile config unset, default location).
 - Services: `nginx`, `php8.4-fpm`, `mariadb`, `redis-server`, `coolwsd`, `cloudflared`.
 - Storage: despite the name, `/mnt/nextcloud-ssd` is a btrfs subvolume on a 1.8 TB USB
@@ -20,7 +21,10 @@ Full history: vault `Projects/pi4-nextcloud-server.md`.
   `50-server.cnf` (chosen 2026-09-18: SD fsync per commit was the write bottleneck).
   `innodb_buffer_pool_size = 1G` since 2026-10-13 (was 512M; MariaDB 11.8 caps live resizing at
   `innodb_buffer_pool_size_max`, so a change needs a mariadb restart). Backup: `50-server.cnf.bak-2026-10-13`.
-  btrfs scrub of `/mnt/data` ran clean 2026-10-13 (17 min, 125 GiB); no schedule set.
+  `innodb_log_file_size = 128M` since 2026-11-22 (was 96M; MariaDB 11.8 resized it online with
+  `SET GLOBAL innodb_log_file_size=134217728`, no restart). Backup: `50-server.cnf.bak-2026-11-22`.
+  btrfs scrub of `/mnt/data` ran clean 2026-10-13 (17 min, 125 GiB) and 2026-11-22 (18 min, 130 GiB);
+  no schedule set.
 - Retention: `background_jobs_expiration_days=7` (NC34 `oc_job_runs` history, 60 days by
   default grew to 140k rows), `trashbin_retention_obligation="auto, 14"`.
 - `recognize` was removed 2026-09-18 (tables and config dropped; backup
@@ -35,6 +39,18 @@ Full history: vault `Projects/pi4-nextcloud-server.md`.
   of ven0m0's `img-new` + `InstantUpload` is complete: 1716 images, 316 videos. Cron `PreviewJob`
   covers new uploads. Bulk run: `occ preview:generate-all -w 2 --path=/ven0m0/files/img-new
   --path=/ven0m0/files/InstantUpload` (leading slash required; run niced, about 20 min for the 8 GB of video).
+  Bulk runs are for `ven0m0` and `admin` only, never `jesper` (user choice 2026-11-22):
+  `occ preview:generate-all -w 2 ven0m0 admin` (user args; this also covers the `/Backup` and `/Shared`
+  mounts of group `shared`). 2026-11-22: ven0m0 1731/1731 images, 328/328 videos; the only gaps on
+  `/Backup` were 12 KSP `.tga` textures (no TGA provider). Coverage query: `oc_filecache` image/video rows
+  per storage vs `EXISTS oc_previews.file_id`. Poll with `pgrep -f "[o]cc preview:generate-all"`.
+- KSP is excluded from previews (2026-11-22): `/mnt/data/Backup/game/games/ksp/.nomedia` (fileid 119926,
+  syncs to ven0m0's Windows client). Preview Generator honours `.nomedia` in `generate-all`,
+  `pre-generate` and its cron `PreviewJob` (`NoMediaService`); core does NOT, so opening the KSP folder in
+  the web UI or an app still renders previews on demand. All previews of jesper's files and of KSP were
+  deleted the same day (24729 previews, 0 errors; store 3.3G -> 1.8G). Delete previews per file with
+  `\OC\Preview\PreviewService::getAvailablePreviewsForFile($id)` + `deletePreview($p)` in a www-data php
+  script (removes file and `oc_previews` row together).
   Set indexed config values from a script piped to `bash -s`: `OC\Preview\X` does not survive nested
   ssh quoting (it stored the literal text `OC\Preview$p` once).
 - Maintenance backups (DB dumps, moved-out orphans) go to `/mnt/data/nextcloud-maint-backups/`,
@@ -51,6 +67,25 @@ Full history: vault `Projects/pi4-nextcloud-server.md`.
   It was once duplicated (silent double run) - keep it at one line.
 - Update script: `/usr/local/bin/nc-update` (repo copy dotfiles-pi `RaspberryPi/Scripts/nc-update.sh`),
   run by topgrade `[commands] "Nextcloud"` in `~/.config/topgrade.toml`. `NC_SKIP_CORE=1` = apps only.
+  A core update takes ~25 min (most of it is the updater's code backup); run it detached with a log
+  under `/mnt/data/nextcloud-maint-backups/`. The updater itself updates app-store apps during
+  `occ upgrade`, so `app:update --all` afterwards often has little left to do.
+  Running topgrade detached (2026-12-11): wrap it as `TERM=xterm-256color setsid nohup script -qfec
+  "stty cols 120 rows 40; topgrade -y -c" ~/topgrade-<date>.log`. Without TERM and a pty size,
+  `dietpi-update` dies in `dietpi-globals` (`tput cols` empty -> arithmetic syntax error).
+  Kernel trap: when apt installs a new kernel and topgrade's cleanup runs `apt autoremove` before a
+  reboot, autoremove tries to remove the RUNNING kernel and blocks forever on a whiptail "Abort kernel
+  removal?" dialog. Fix while stuck: kill `linux-check-removal`, the debconf `frontend` and `whiptail`
+  (removal aborts, package returns to `ii`, topgrade continues and reports System update FAILED). Reboot
+  after a kernel update before the next topgrade.
+  Topgrade's app updates can leave `needsDbUpgrade:true` + maintenance on (2026-12-11: `recognize`
+  13.2.1 code updated, DB step not run). Fix: DB dump, then `occ upgrade --no-interaction`.
+  The findling ExApp container gets recreated by app updates: re-apply the `docker update` memory cap
+  after every topgrade run (it was 0 again on 2026-12-11).
+- Updater code backups: `/mnt/nextcloud-ssd/updater-ochf29ma5tuz/backups/nextcloud-<ver>-<ts>`
+  (1-4 GB each, not in `oc_filecache`). After a verified update, delete all but the newest (the rollback
+  point). Pruned 2026-12-11: kept only `35.0.3.2`. The dir is mode 750 www-data: list it with
+  `sudo sh -c "ls ..."` so the glob expands as root.
 - PHP ini overrides: `/etc/php/8.4/mods-available/dietpi-nextcloud.ini`
   (`memory_limit` 1024M).
 - Users: `ven0m0` (main), `admin`, `jesper`. Admin owns no files (2026-11-03): `img-new`
@@ -87,9 +122,13 @@ Full history: vault `Projects/pi4-nextcloud-server.md`.
 
 ## Docker, HaRP and Findling (OCR / full-text search)
 
-Added 2026-11-04. Findling Search (`findling` 1.6.1, app store) only holds the queue; indexing,
+Added 2026-11-04. Findling Search (`findling` 1.6.5 since 2026-11-22, app store) only holds the queue; indexing,
 OCR (tesseract, de/en/fr) and embeddings run in the ExApp container `nc_app_findling_backend`
-(`findling_backend` 1.6.1) that AppAPI deploys through HaRP. Recognize does not do OCR.
+(`findling_backend` 1.6.5) that AppAPI deploys through HaRP. Recognize does not do OCR.
+The ExApp is NOT updated by `nc-update`: after a findling app update, run
+`occ app_api:app:update --all --showonly`, then `occ app_api:app:update findling_backend --wait-finish`
+(detached, ~10 min for the image pull), then re-apply the `docker update` memory limit below.
+When polling for it, do not `pgrep -f app_api:app:update` inside `ssh '...'`: it matches its own shell.
 
 - Docker: Debian `docker.io` 26.1 (daemon only; the CLI is the separate `docker-cli` package).
   `/etc/docker/daemon.json` = `{"data-root":"/mnt/data/docker","log-driver":"local"}` (USB HDD,
@@ -153,8 +192,10 @@ OCR (tesseract, de/en/fr) and embeddings run in the ExApp container `nc_app_find
   deleted photos coming back). Rules match the path relative to `files/`, and a group only
   fires if its first pattern matches, so that line is where folder exemptions go.
   Vault: `Memory/nextcloud_files_autorename_...`.
-- `duplicatefinder` runs with `disable_filesystem_events=true`; without it the app
-  stalled every cron slot.
+- `duplicatefinder` was REMOVED 2026-11-22 (user choice). It had been disabled since the 35.0.0
+  auto-disable on 2026-09-23 and, when it ran, stalled cron unless `disable_filesystem_events=true`.
+  `occ app:remove` left its 6 tables, appconfig and `oc_migrations` rows; they were dropped by hand.
+  Its data is in `nextcloud-db-2026-11-22/nextcloud.sql.gz`.
 - `occ app:remove` refuses shipped apps (`suspicious_login`, `circles`,
   `files_downloadlimit`, `files_lock`, `related_resources`, `files_reminders`). Disabled
   is their intended final state.
@@ -163,11 +204,6 @@ OCR (tesseract, de/en/fr) and embeddings run in the ExApp container `nc_app_find
 
 ## Re-check after every update
 
-- `lib/private/Preview/Db/PreviewMapper.php`: hand patch aliases the WHERE columns as
-  `p.file_id` (upstream nextcloud/server#63229). Check with
-  `grep -n "p\.file_id" /var/www/nextcloud/lib/private/Preview/Db/PreviewMapper.php`.
-  If missing and the log shows `Column 'file_id' in WHERE is ambiguous`, reapply - or
-  drop the patch if upstream merged the fix. Present in 34.0.4 (2026-09-18) and still in 35.0.1 after the core update (2026-10-13).
 - nginx vhost `/etc/nginx/sites-available/nextcloud`: static-asset locations are
   anchored to `^/nextcloud/.*\.(?:...)$`. Unanchored regexes route scanner probes into
   `index.php` and spam ERROR logs.
@@ -184,16 +220,24 @@ OCR (tesseract, de/en/fr) and embeddings run in the ExApp container `nc_app_find
   "update required" page up. Since 2026-11-03 `nc-update` handles this itself: after
   `app:update --all` it runs `occ upgrade --no-interaction` in a fresh process (exit 0 when nothing is pending).
   Old script: `/usr/local/bin/nc-update.bak-2026-11-03`.
-- `occ db:schema:check` exits 1 only because of the `memories_*` indexes on `oc_filecache` and
-  `oc_systemtag_object_mapping`, which are expected. If a table is missing but its migration is recorded, re-run that
+- `occ db:schema:check` exits 1 only because of `oc_sharing_share_recipients: unexpected index
+  'UNIQ_734621B62AE63FDB4185A14495A838F'` (since 35.0.3; the `memories_*` index lines stopped showing then).
+  Upstream leftover: `sharing` migration `2000Date20261014182648` adds `sharing_uniq_recipient` (4 columns)
+  but never drops the older 3-column unique key. Table had 0 rows on 2026-11-22; left alone. If a table is missing but its migration is recorded, re-run that
   one step with a www-data php script:
   `(new \OC\DB\MigrationService($app, \OC::$server->get(\OC\DB\Connection::class)))->executeStep($ver)`
   (NC35 has no `migrations:execute`; `markAsExecuted` uses insertIfNotExist, so no oc_migrations edit is needed).
   Done for cloud_federation_api `1016Date202502262004` (`oc_federated_invites`) 2026-11-03.
 - Setupcheck "Database configuration: 1 database check is failing" comes from the serverinfo DB advisor.
-  The warning is `innodb_log_file_size` 96 MB < 128 MB (needs a `50-server.cnf` edit plus a mariadb restart; not done).
-  Its notices include the deliberate `innodb_flush_log_at_trx_commit=2`. To list the rules: php script calling
-  `Advisor::run(RuleSet\Mysql, DatabaseProbe::snapshot())`.
+  It was `innodb_log_file_size` 96 MB < 128 MB, fixed 2026-11-22; now it reports "No database problems found"
+  with 3 notices (slow query log off, `long_query_time` 10, the deliberate `innodb_flush_log_at_trx_commit=2`).
+  The setupcheck caches its summary for 24 h (`CheckSummary`, `MAX_AGE` 86400). After a DB fix, refresh it by
+  calling `CheckSummary::record(true, array_map(fn($r)=>$r->jsonSerialize(), Advisor::run(RuleSet\Mysql,
+  DatabaseProbe::snapshot())))` from a www-data php script (`\OC_App::loadApp("serverinfo")` first).
+- Cron deletes a job row whose class cannot be loaded (log: "failed to create instance of background job",
+  "Class ... does not exist"). Seen 2026-11-22 for the disabled `duplicatefinder`; enabling an app
+  re-registers its `<background-jobs>`. `occ app:remove` does not always drop an app's tables: check
+  `information_schema.tables` afterwards.
 
 ## Standing decisions
 

@@ -2,13 +2,10 @@
 # Deployed to %APPDATA%\topgrade.toml (see Scripts/Setup-Dotfiles.ps1).
 
 [misc]
-no_retry = true
 cleanup = false
-disable = ["gem", "ruby_gems", "containers", "system"]
+disable = ["gem", "ruby_gems", "containers", "system", "claude_code"]
 ignore_failures = ["system", "uv", "pipx", "shell", "bun", "mise", "yadm", "node", "containers", "claude_code", "system"]
 assume_yes = true
-skip_notify = true
-no_self_update = true
 
 [windows]
 self_rename = false

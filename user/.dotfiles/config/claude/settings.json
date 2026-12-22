@@ -84,6 +84,7 @@
 		"defaultMode": "auto"
 	},
 	"model": "opusplan",
+	"advisorModel": "claude-opus-5-5",
 	"enableAllProjectMcpServers": true,
 	"skillOverrides": {
 		"merge-to-main": "user-invocable-only",

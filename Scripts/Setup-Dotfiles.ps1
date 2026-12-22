@@ -906,6 +906,18 @@ function Start-Bootstrap {
             Label              = 'HandBrake presets'
             ResolveDestination = { Join-Path $env:APPDATA 'HandBrake\presets.json' }
             GetSkipReason      = { 'HandBrake not installed or %APPDATA% missing' }
+        },
+        @{
+            Path               = 'sharex'
+            Mode               = 'directory'
+            Label              = 'ShareX config'
+            Filter             = '*.json'
+            ResolveDestination = {
+                $sharexRoot = Join-Path ([Environment]::GetFolderPath('MyDocuments')) 'ShareX'
+                if (Test-Path $sharexRoot) { return $sharexRoot }
+                return $null
+            }
+            GetSkipReason      = { 'ShareX personal folder (Documents\ShareX) not found' }
         }
     )
 

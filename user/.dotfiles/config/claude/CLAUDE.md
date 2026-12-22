@@ -117,6 +117,7 @@ Write the moment a preference is stated, a decision is made (+ why), a bug is ro
 - Lookup or research questions use native `WebSearch` / `WebFetch`, not `ctx_fetch_and_index`.
 - Set a read budget before exploring (spec-driven build 8, bug fix at a known spot 5, refactor 1 per changed file, open exploration 15); ask before exceeding it.
 - Read large outputs selectively (offset/limit, `rtk rg`). `/clear` between subtasks; `/compact` near 50%.
+- Delegate every repo search and every test run to a subagent with `model: "haiku"` and have it return only the answer or the pass/fail summary with failing output, so the main context stays small.
 
 ## RTK
 - Prefix shell commands with `rtk` when a rule exists (`git`, `gh`, `ls`, `read`, `diff`, `json`, `curl`, `bun`, `uv`, `wc`, `find`); the hook rewrites safe shapes. Always write it explicitly for `git commit`, `cargo build`, `uv run`, `ls -1`, `cat` (use `rtk read`), `du`, `shellcheck`, `bunx`.
