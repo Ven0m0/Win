@@ -6,7 +6,6 @@
     "group:all",
     "packages:linters",
     ":ignoreModulesAndTests",
-    ":enablePreCommit",
     ":preserveSemverRanges"
   ],
   "automerge": true,
@@ -69,12 +68,6 @@
       "groupSlug": "github-actions"
     },
     {
-      "description": "Group pre-commit hooks updates",
-      "matchManagers": ["pre-commit"],
-      "groupName": "Pre-commit hooks",
-      "groupSlug": "pre-commit-hooks"
-    },
-    {
       "description": "Group mise tool updates",
       "matchManagers": ["mise"],
       "groupName": "mise tools",
@@ -107,18 +100,6 @@
     {
       "description": "Automerge lock file maintenance with an automatic PR fallback",
       "matchUpdateTypes": ["lockFileMaintenance"],
-      "automerge": true,
-      "automergeType": "branch",
-      "ignoreTests": true,
-      "platformAutomerge": false,
-      "prCreation": "immediate",
-      "dependencyDashboardApproval": false,
-      "recreateWhen": "always",
-      "pruneBranchAfterAutomerge": true
-    },
-    {
-      "description": "Automerge pre-commit hooks with an automatic PR fallback",
-      "matchManagers": ["pre-commit"],
       "automerge": true,
       "automergeType": "branch",
       "ignoreTests": true,
