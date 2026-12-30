@@ -11,7 +11,7 @@
     2. Base: every installed package (user 0) except the tuned lists, with speed-profile. Uses a per-package
        loop because 'pm compile -a' aborts on the first package that is uninstalled for the user but still
        registered.
-    3. Full AOT: $FullAotPackages with everything-profile. Apps without a profile fall back to verify
+    3. Full AOT: $FullAotPackages plus installed packages matching $FullAotNameMatches, with everything-profile. Apps without a profile fall back to verify
        (no AOT code), so those are recompiled with speed, which needs no profile.
     4. Profile-only: $ProfileOnlyPackages (GMS) stay on speed-profile.
     5. Report the resulting status of every package from steps 3 and 4.
@@ -82,7 +82,7 @@ $FullAotPackages = @(
   'app.morphe.android.youtube', 'app.morphe.android.apps.youtube.music', 'com.vivi.vivimusic'
   'com.arn.scrobble'
   # Messaging and social
-  'com.discord.venus', 'com.whatsapp', 'com.instafel.android', 'com.snapchat.android'
+  'com.whatsapp', 'com.snapchat.android'
   'com.zhiliaoapp.musically', 'com.reddit.frontpage'
   # Tools
   'com.leanbitlab.leantype', 'af.shizuku.plus.api', 'com.google.android.apps.maps'
@@ -90,6 +90,9 @@ $FullAotPackages = @(
   # Background and critical
   'org.breezyweather', 'app.revanced.android.gms', 'com.x8bit.bitwarden', 'com.freestylelibre3.app.de'
 )
+
+# Mod and clone builds change the package name; any installed package containing one of these gets full AOT.
+$FullAotNameMatches = @('discord', 'instagram', 'instafel')
 
 # Huge, updated weekly: full AOT would cost hundreds of MB and be reset by the next update.
 $ProfileOnlyPackages = @('com.google.android.gms')
@@ -263,7 +266,8 @@ function Invoke-BaseCompile {
   # The tuned lists are left out because Invoke-TunedCompile recompiles them and would discard this work.
   $flags = $CompileFlags -join ' '
   $exclude = (($FullAotPackages + $ProfileOnlyPackages) | ForEach-Object -Process { "-e $_" }) -join ' '
-  $remote = "for p in `$(pm list packages --user 0 | cut -d: -f2 | grep -vxF $exclude); do " +
+  $nameExclude = ($FullAotNameMatches | ForEach-Object -Process { "-e $_" }) -join ' '
+  $remote = "for p in `$(pm list packages --user 0 | cut -d: -f2 | grep -vxF $exclude | grep -vF $nameExclude); do " +
     "r=`$(pm compile $flags -m speed-profile `$p 2>&1 | tail -n 1); echo `$p `$r; done"
   $lines = Invoke-Adb shell $remote
   $failed = @($lines | Where-Object -FilterScript { $_ -notmatch ' Success$' })
@@ -273,7 +277,9 @@ function Invoke-BaseCompile {
 
 function Invoke-TunedCompile {
   $installed = Invoke-Adb shell pm list packages --user 0 | ForEach-Object -Process { $_ -replace '^package:', '' }
-  $results = foreach ($package in $FullAotPackages + $ProfileOnlyPackages) {
+  $pattern = ($FullAotNameMatches | ForEach-Object -Process { [regex]::Escape($_) }) -join '|'
+  $fullAot = @($FullAotPackages) + @($installed | Where-Object -FilterScript { $_ -match $pattern })
+  $results = foreach ($package in @($fullAot + $ProfileOnlyPackages | Select-Object -Unique)) {
     if ($package -notin $installed) {
       Write-Warn "$package is not installed, skipped"
       continue

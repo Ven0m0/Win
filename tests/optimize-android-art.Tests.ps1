@@ -43,6 +43,20 @@ Describe 'Invoke-TunedCompile' {
     Should -Invoke Invoke-PackageCompile -Times 2 -Exactly
   }
 
+  It 'full-AOTs installed packages matching the name list and nothing else' {
+    Mock Invoke-Adb {
+      'package:com.instagram.android', 'package:com.discord.custom', 'package:com.android.packageinstaller'
+    }
+    Mock Invoke-PackageCompile {
+      [pscustomobject]@{ Package = $Package; Result = 'Success'; Status = $Filter }
+    }
+    $results = @(Invoke-TunedCompile)
+    $results.Count | Should -Be 2
+    $results.Package | Should -Contain 'com.instagram.android'
+    $results.Package | Should -Contain 'com.discord.custom'
+    $results.Status | Should -Not -Contain 'speed'
+  }
+
   It 'keeps profile-only packages on speed-profile' {
     Mock Invoke-Adb { 'package:com.google.android.gms' }
     Mock Invoke-PackageCompile {
@@ -326,7 +340,8 @@ Describe 'Invoke-BaseCompile (exclusions)' {
     Invoke-BaseCompile
 
     Should -Invoke Invoke-Adb -Times 1 -Exactly -ParameterFilter {
-      $args[1] -like '*grep -vxF*-e com.whatsapp*' -and $args[1] -like '* -e com.google.android.gms*'
+      $args[1] -like '*grep -vxF*-e com.whatsapp*' -and $args[1] -like '* -e com.google.android.gms*' -and
+      $args[1] -like '*grep -vF -e discord -e instagram -e instafel*'
     }
   }
 }
